@@ -110,6 +110,8 @@ function pemetaanSupabase(app) {
   }
 
   const appPayIds = new Set(app.pembayaran.map(p => String(p.id)));
+  const trxAppIds = new Set(app.trx.map(t => String(t.id)));
+  const dilAppIds = new Set(app.diluar.map(x => String(x.id)));
   for (const p of app.pembayaran) {
     const id = uuidSupa('pembayaran', p.id);
     const grup = p.grupId == null ? null : (isUuid(p.grupId) ? String(p.grupId) : uuidSupa('grup', p.grupId));
@@ -118,7 +120,10 @@ function pemetaanSupabase(app) {
       nama: String(p.nama || '').trim(), tgl: p.tgl, jumlah: Number(p.jumlah) || 0,
       metode: p.metode === 'Tf' ? 'Tf' : 'Cash',
       niat: (p.niat || p.jenis) === 'Lunas' ? 'Lunas' : 'TU',
-      potongan: !!p.potongan, dihapus: false
+      potongan: !!p.potongan,
+      target_ids: (p.targetIds || []).filter(tid => (p.kind === 'D' ? dilAppIds : trxAppIds).has(String(tid)))
+        .map(tid => (p.kind === 'D' ? uuidSupa('diluar', tid) : uuidSupa('transaksi_pengecer', tid))).sort(),
+      dihapus: false
     });
   }
 

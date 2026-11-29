@@ -58,7 +58,10 @@ function bentukState(d) {
       return {
         id: oldId(r), kind: r.kind, nama: r.nama, tgl: r.tgl, jumlah: num(r.jumlah),
         metode: r.metode, jenis: niat, niat, potongan: !!r.potongan,
-        targetIds: niat === 'Lunas' ? (targetPerBayar.get(r.id) || []) : [],
+        targetIds: niat === 'Lunas' ? (r.target_ids || []).map(u => {
+          const x = (r.kind === 'D' ? dById : tById).get(u);
+          return x ? Number(x.id_lama) : null;
+        }).filter(x => x !== null) : [],
         selectedScope: niat === 'Lunas', scopeAll: niat !== 'Lunas', grupId: r.grup_id || null
       };
     }),
