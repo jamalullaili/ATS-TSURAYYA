@@ -140,6 +140,8 @@
   .bp-nama { text-align: left; padding-left: 1mm; border-bottom: 0.3mm dotted #0b2f5b; white-space: nowrap; overflow: hidden; font-size: 9pt; }
   .bp-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--fs, 8.5px); font-weight: 400; border: 0.35mm solid #555; }
   .bp-tbl th, .bp-tbl td { border: 0.25mm solid #555; height: var(--rh, 18px); padding: 0 1mm; overflow: hidden; white-space: nowrap; text-align: center; }
+  .bp-tbl tbody td { font-size: 1.25em; }
+  .bp-tbl tfoot td { font-size: 1.25em; }
   .bp-tbl th { background: #4a6a92; color: #fff; font-weight: 700; height: auto; padding: 1mm; }
   .bp-tbl td.kiri { text-align: left; }
   .bp-tbl td.kanan { text-align: right; }
@@ -1097,20 +1099,17 @@
             <div class="pb-4 space-y-4">
               <div class="overflow-x-auto">
                 <table class="w-full">
-                  <thead><tr><th class="th w-10 text-center">No</th><th class="th">Barang</th><th class="th">Dus</th><th class="th">Qty</th><th class="th">Modal / kg</th><th class="th">Modal total</th><th class="th">Hasil penjualan</th></tr></thead>
+                  <thead><tr><th class="th w-10 text-center">No</th><th class="th">Barang</th><th class="th">Qty</th><th class="th">Modal / kg</th><th class="th">Modal total</th><th class="th">Hasil penjualan</th></tr></thead>
                   <tbody>
                     <template x-for="(r, i) in rekapBarang(p)" :key="r.id">
                       <tr class="hover:bg-slate-50">
                         <td class="td text-center text-xs text-slate-500" x-text="i + 1"></td>
                         <td class="td font-semibold"><button x-show="r.primer" type="button" @click="bukaPecah(r, p)" class="text-left underline decoration-dotted underline-offset-2 hover:text-[#0b2f5b]" x-text="r.nama"></button></td>
-                        <td class="td" x-text="r.primer ? r.dus : ''"></td>
                         <td class="td">
-                          <input x-show="r.split" type="text" inputmode="decimal" :value="fmt(r.pc.qty)" @input="r.pc.qty = dg($event.target.value); $el.value = fmtInput($event.target.value)" class="inp w-20 !py-1">
-                          <span x-show="!r.split" x-text="num(r.masuk)"></span>
-                          <p x-show="r.split && r.primer && r.selisih !== 0" class="text-[11px] text-amber-700 mt-0.5">Selisih <span x-text="num(r.selisih)"></span> kg</p>
+                          <span x-text="num(r.masuk)"></span>
                         </td>
                         <td class="td">
-                          <input type="text" inputmode="decimal" :value="fmt(r.pc.modal)" @input="setModalNota(r, dg($event.target.value)); $el.value = fmtInput($event.target.value)" class="inp w-20 !py-1">
+                          <input type="text" inputmode="decimal" :value="fmt(r.pc.modal)" @input="$el.value = fmtInput($event.target.value)" @change="setModalNota(r, dg($event.target.value))" class="inp w-24 !py-1">
                         </td>
                         <td class="td whitespace-nowrap min-w-[8rem]" x-text="rp(r.modalTotal)"></td>
                         <td class="td font-semibold" x-text="rp(r.jual)"></td>
@@ -1121,7 +1120,7 @@
                   <tfoot class="bg-slate-50 font-bold text-sm">
                     <tr>
                       <td colspan="2" class="td text-right text-xs uppercase text-slate-500">Total</td>
-                      <td class="td" x-text="num(sumDus(p))"></td>
+                      
                       <td class="td" x-text="num(sumQtyBarang(p))"></td>
                       <td class="td"></td>
                       <td class="td" x-text="rp(modalP(p))"></td>
@@ -1142,7 +1141,7 @@
                     <span class="text-slate-600 w-14">Nota <span x-text="k + 1"></span></span>
                     <input type="text" inputmode="decimal" x-model="pc.qty" class="inp w-20 !py-1" placeholder="kg">
                     <span class="text-slate-500">kg ×</span>
-                    <input type="text" inputmode="decimal" :value="fmt(pc.modal)" @input="pc.modal = dg($event.target.value); $el.value = fmtInput($event.target.value)" class="inp w-24 !py-1" placeholder="modal/kg">
+                    <input type="text" inputmode="decimal" :value="pc.modal" @input="pc.modal = fmtInput($event.target.value)" class="inp w-24 !py-1" placeholder="modal/kg">
                     <button type="button" x-show="pecahRows.length > 2" @click="pecahRows.splice(k, 1)" class="text-rose-600 font-semibold text-xs">Hapus</button>
                   </div>
                 </template>
@@ -1205,33 +1204,38 @@
           </div>
           <p class="text-sm text-slate-500" x-text="tagihanList().length + ' pihak belum lunas'"></p>
         </div>
-        <div class="flex w-full items-center gap-1.5 no-print">
-          <div class="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5">
-            <button type="button" @click="bonMode = 'tanggal'" :class="bonMode === 'tanggal' ? 'bg-stone-900 text-white' : 'text-slate-600'" class="h-10 w-12 rounded-lg flex items-center justify-center" aria-label="Per tanggal" title="Per tanggal"><i class="ph-fill ph-calendar text-2xl" aria-hidden="true"></i></button>
-            <button type="button" @click="bonMode = 'orang'" :class="bonMode === 'orang' ? 'bg-stone-900 text-white' : 'text-slate-600'" class="h-10 w-12 rounded-lg flex items-center justify-center" aria-label="Per orang" title="Per orang"><i class="ph-fill ph-users text-2xl" aria-hidden="true"></i></button>
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+            <button @click="bonMode = 'orang'" :class="bonMode === 'orang' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Per orang</button>
+            <button @click="bonMode = 'tanggal'" :class="bonMode === 'tanggal' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Per tanggal</button>
           </div>
-          <button type="button" @click="bonUrut = bonUrut === 'lama' ? 'baru' : 'lama'" class="btn btn-light !p-0 !w-12 !h-10 shrink-0 !rounded-xl" :aria-label="bonUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'" :title="bonUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'"><i :class="bonUrut === 'lama' ? 'ph-fill ph-caret-double-down' : 'ph-fill ph-caret-double-up'" class="text-xl" aria-hidden="true"></i></button>
-          <button type="button" @click="bonSemuaTerbuka = !bonSemuaTerbuka; bonMode === 'orang' ? bukaSemuaBonOrang(bonSemuaTerbuka) : bukaSemuaBon(bonSemuaTerbuka)" class="btn btn-light !p-0 !w-12 !h-10 shrink-0 !rounded-xl" :aria-label="bonSemuaTerbuka ? 'Tutup semua' : 'Buka semua'" :title="bonSemuaTerbuka ? 'Tutup semua' : 'Buka semua'"><i :class="bonSemuaTerbuka ? 'ph-fill ph-arrows-in-simple' : 'ph-fill ph-arrows-out-simple'" class="text-xl" aria-hidden="true"></i></button>
-          <div class="relative flex-1 min-w-0"><input type="search" x-model="bonCari" @input="bukaCocokBon()" placeholder="Cari" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="inp !py-2 !px-3 text-sm w-full" aria-label="Cari nama"></div>
+          <div x-show="bonMode === 'tanggal'" x-cloak class="flex flex-wrap items-center gap-2">
+            <select x-model="bonUrut" class="inp !w-auto !py-1.5 !text-xs">
+              <option value="lama">Tanggal terlama dulu</option>
+              <option value="baru">Tanggal terbaru dulu</option>
+            </select>
+            <button type="button" @click="bukaSemuaBon(true)" class="btn btn-light !py-1.5 !px-2.5 !text-xs">Buka semua</button>
+            <button type="button" @click="bukaSemuaBon(false)" class="btn btn-light !py-1.5 !px-2.5 !text-xs">Tutup semua</button>
+          </div>
         </div>
 
         <!-- Tampilan per tanggal: tiap tanggal dengan daftar yang belum bayar -->
-        <div x-show="bonMode === 'tanggal'" x-cloak class="space-y-2">
-          <template x-for="g in tagihanPerTanggalView()" :key="g.hari">
+        <div x-show="bonMode === 'tanggal'" x-cloak class="space-y-4">
+          <template x-for="g in tagihanPerTanggal()" :key="g.hari">
             <div class="card overflow-hidden">
-              <button type="button" @click="bonBuka[g.hari] = !bonBuka[g.hari]" class="w-full flex items-center justify-between gap-5 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left transition">
-                <div class="flex items-center gap-3 min-w-0">
+              <button type="button" @click="bonBuka[g.hari] = !bonBuka[g.hari]" class="w-full flex items-center justify-between gap-3 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left transition">
+                <div class="flex items-center gap-2 min-w-0">
                   <span class="text-slate-500 text-xs transition-transform duration-200 inline-block" :class="bonBuka[g.hari] ? 'rotate-90' : ''">▶</span>
                   <div class="min-w-0">
                     <p class="font-bold text-slate-900 text-sm" x-text="tgl(g.hari)"></p>
-                    <p class="text-xs text-slate-500 mt-2" x-text="g.items.length + ' pihak belum bayar'"></p>
+                    <p class="text-xs text-slate-500" x-text="g.items.length + ' pihak belum bayar'"></p>
                   </div>
                 </div>
                 <p class="font-extrabold text-rose-700 text-base shrink-0" x-text="rp(g.total)"></p>
               </button>
               <div x-show="bonBuka[g.hari]" x-cloak class="divide-y divide-slate-200 border-t border-slate-200">
                 <template x-for="it in g.items" :key="it.nama + it.kat">
-                  <div class="px-4 py-2 flex items-center justify-between gap-5">
+                  <div class="px-4 py-2.5 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="font-bold text-slate-900 text-sm" x-text="it.nama"></span>
@@ -1252,97 +1256,79 @@
               </div>
             </div>
           </template>
-          <div x-show="tagihanPerTanggal().length === 0" class="card p-6 text-center text-slate-400 italic text-sm" x-text="pesanKosong(bonCari, 'Tidak ada catatan belum bayar.')"></div>
+          <div x-show="tagihanPerTanggal().length === 0" class="card p-6 text-center text-slate-400 italic text-sm">Tidak ada catatan belum bayar.</div>
         </div>
 
-        <!-- Tampilan per orang: sama dengan tab Pembayaran -->
-        <div x-show="bonMode === 'orang'" x-cloak class="space-y-2">
-          <template x-for="o in tagihanPerOrangView()" :key="o.key">
-            <div class="card overflow-hidden">
-              <button type="button" @click="bonOrangBuka[o.key] = !bonOrangBuka[o.key]" class="w-full flex items-center justify-between gap-5 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left transition">
-                <div class="flex items-center gap-3 min-w-0">
-                  <span class="text-slate-500 text-xs transition-transform duration-200 inline-block" :class="bonOrangBuka[o.key] ? 'rotate-90' : ''">▶</span>
-                  <div class="min-w-0">
-                    <p class="font-bold text-slate-900 text-sm truncate" x-text="o.nama"></p>
-                    <p class="text-xs text-slate-500 mt-2" x-text="o.items.length + ' tanggal belum bayar'"></p>
-                  </div>
-                </div>
-                <p class="font-extrabold text-rose-700 text-base shrink-0" x-text="rp(o.total)"></p>
-              </button>
-              <div x-show="bonOrangBuka[o.key]" x-cloak class="border-t border-slate-200 divide-y divide-slate-100">
-                <template x-for="c in o.items" :key="c.hari + c.kat">
-                  <div class="px-4 py-2 flex items-start justify-between gap-5">
-                    <div class="min-w-0">
-                      <div class="flex items-baseline gap-3 flex-wrap">
-                        <span class="text-sm font-bold text-slate-900 whitespace-nowrap" x-text="tgl(c.hari)"></span>
-                        <span class="text-xs text-slate-500" x-text="(c.kat && c.kat !== 'Pengecer' ? c.kat : '') + (c.tu ? (c.kat && c.kat !== 'Pengecer' ? ' · ' : '') + 'TU' : '')"></span>
-                      </div>
-                      <template x-for="(r, k) in c.rinci" :key="k">
-                        <p class="text-xs text-slate-600 mt-2" x-text="r"></p>
-                      </template>
-                    </div>
-                    <span class="text-sm font-bold text-rose-700 whitespace-nowrap shrink-0" x-text="rp(c.jumlah)"></span>
-                  </div>
-                </template>
-                <div class="px-4 py-2 bg-slate-50/70 flex justify-end gap-1.5">
-                  <button type="button" @click="bayarDariBon(o.nama)" class="btn btn-navy !py-1 !px-2.5 !text-xs">Bayar</button>
-                  <button type="button" @click="bukaNota(o.nama)" class="btn btn-navy !py-1 !px-2.5 !text-xs">✉ Cetak Bon</button>
-                </div>
-              </div>
-            </div>
-          </template>
-          <div x-show="tagihanPerOrang().length === 0" class="card p-6 text-center text-slate-400 italic text-sm" x-text="pesanKosong(bonCari, 'Tidak ada catatan belum bayar.')"></div>
+        <div x-show="bonMode === 'orang'" x-cloak class="overflow-hidden rounded-2xl">
+            <table class="w-full [&_td]:!border-0 [&_th]:!border-0 [&_tfoot]:!border-0 border-separate border-spacing-y-1">
+            <thead><tr><th class="th w-12 text-center">No</th><th class="th">Nama & Kategori</th><th class="th text-right">Belum Bayar</th></tr></thead>
+            <tbody>
+              <template x-for="(x, i) in tagihanList()" :key="x.nama">
+                <tr :id="idTagihan(x.nama)" :class="tagihanRowClass(x)" class="rounded-xl">
+                  <td class="td text-center text-xs text-slate-500" x-text="i + 1"></td>
+                  <td class="td">
+                    <div class="font-bold text-slate-900 text-sm" x-text="x.nama"></div>
+                    <div class="text-xs text-slate-500 mt-0.5" x-text="x.keterangan || (x.trx + ' transaksi')"></div>
+                  </td>
+                  <td class="td text-right">
+                    <div class="font-extrabold text-rose-700 text-base" x-text="rp(x.jumlah)"></div>
+<div class="flex justify-end gap-1.5 mt-1.5"><button @click="bayarDariBon(x.nama)" class="btn btn-navy !py-1 !px-2.5 !text-xs inline-flex items-center gap-1">Bayar</button>
+                    <button @click="bukaNota(x.nama)" class="btn btn-navy !py-1 !px-2.5 !text-xs inline-flex items-center gap-1">
+                      <span>✉</span> Cetak Bon
+                    </button></div>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="tagihanList().length === 0"><td colspan="3" class="td text-center text-slate-400 italic">Tidak ada catatan belum bayar.</td></tr>
+            </tbody>
+            <tfoot class="bg-slate-50 font-bold"><tr><td colspan="2" class="td text-right text-xs uppercase text-slate-500">Total</td><td class="td text-right text-base text-rose-700 font-extrabold" x-text="rp(tagihanTotal())"></td></tr></tfoot>
+          </table>
         </div>
-
         </div>
 
         <!-- Riwayat pembayaran bon dikelompokkan per bulan, lalu per tanggal -->
-        <div x-show="bonTab === 'pembayaran'" x-cloak class="space-y-2">
+        <div x-show="bonTab === 'pembayaran'" x-cloak class="space-y-4">
           <div class="card p-6 flex flex-wrap items-center justify-between gap-4">
             <div class="min-w-0">
               <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Total pembayaran bon</p>
               <p class="text-3xl font-extrabold text-emerald-700 mt-1 whitespace-nowrap" x-text="rp(pembayaranBonTotalBulan())"></p>
               <div class="mt-2">
-                <select :value="pembayaranBonBulanAktif()" @change="bonBayarBulan = $event.target.value; bonBayarBuka = {}; bonBayarOrangBuka = {}" class="inp !w-auto max-w-[150px] !px-2 !py-1.5 !text-xs" aria-label="Pilih bulan pembayaran">
+                <select :value="pembayaranBonBulanAktif()" @change="bonBayarBulan = $event.target.value; bonBayarBuka = {}" class="inp !w-auto max-w-[150px] !px-2 !py-1.5 !text-xs" aria-label="Pilih bulan pembayaran">
                   <template x-for="b in pembayaranBonBulanList().slice().reverse()" :key="b"><option :value="b" x-text="bulanLabel(b)"></option></template>
                 </select>
               </div>
             </div>
           </div>
-          <div class="flex w-full items-center gap-1.5 no-print">
-            <div class="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5">
-              <button type="button" @click="bonBayarMode = 'tanggal'" :class="bonBayarMode === 'tanggal' ? 'bg-stone-900 text-white' : 'text-slate-600'" class="h-10 w-12 rounded-lg flex items-center justify-center" aria-label="Per tanggal" title="Per tanggal"><i class="ph-fill ph-calendar text-2xl" aria-hidden="true"></i></button>
-              <button type="button" @click="bonBayarMode = 'orang'" :class="bonBayarMode === 'orang' ? 'bg-stone-900 text-white' : 'text-slate-600'" class="h-10 w-12 rounded-lg flex items-center justify-center" aria-label="Per orang" title="Per orang"><i class="ph-fill ph-users text-2xl" aria-hidden="true"></i></button>
-            </div>
-            <button type="button" @click="bonBayarUrut = bonBayarUrut === 'lama' ? 'baru' : 'lama'" class="btn btn-light !p-0 !w-12 !h-10 shrink-0 !rounded-xl" :aria-label="bonBayarUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'" :title="bonBayarUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'"><i :class="bonBayarUrut === 'lama' ? 'ph-fill ph-caret-double-down' : 'ph-fill ph-caret-double-up'" class="text-xl" aria-hidden="true"></i></button>
-            <button type="button" @click="bonBayarSemuaTerbuka = !bonBayarSemuaTerbuka; bonBayarMode === 'orang' ? bukaSemuaPembayaranOrang(bonBayarSemuaTerbuka) : bukaSemuaPembayaranBon(bonBayarSemuaTerbuka)" class="btn btn-light !p-0 !w-12 !h-10 shrink-0 !rounded-xl" :aria-label="bonBayarSemuaTerbuka ? 'Tutup semua' : 'Buka semua'" :title="bonBayarSemuaTerbuka ? 'Tutup semua' : 'Buka semua'"><i :class="bonBayarSemuaTerbuka ? 'ph-fill ph-arrows-in-simple' : 'ph-fill ph-arrows-out-simple'" class="text-xl" aria-hidden="true"></i></button>
-            <div class="relative flex-1 min-w-0"><input type="search" x-model="bonBayarCari" @input="bukaCocokBayar()" placeholder="Cari" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="inp !py-2 !px-3 text-sm w-full" aria-label="Cari nama"></div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <select x-model="bonBayarUrut" class="inp !w-auto !py-1.5 !text-xs" aria-label="Urutan tanggal pembayaran">
+              <option value="lama">Tanggal terlama dulu</option>
+              <option value="baru">Tanggal terbaru dulu</option>
+            </select>
+            <button type="button" @click="bukaSemuaPembayaranBon(true)" class="btn btn-light !py-1.5 !px-2.5 !text-xs">Buka semua</button>
+            <button type="button" @click="bukaSemuaPembayaranBon(false)" class="btn btn-light !py-1.5 !px-2.5 !text-xs">Tutup semua</button>
           </div>
-
-          <!-- Tampilan per tanggal -->
-          <div x-show="bonBayarMode === 'tanggal'" x-cloak class="space-y-2">
-          <template x-for="g in pembayaranBonPerTanggalView()" :key="g.tanggal">
+          <template x-for="g in pembayaranBonPerTanggal()" :key="g.tanggal">
             <div class="card overflow-hidden">
-              <button type="button" @click="bonBayarBuka[g.tanggal] = !bonBayarBuka[g.tanggal]" class="w-full flex items-center justify-between gap-5 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left transition">
-                <div class="flex items-center gap-3 min-w-0">
+              <button type="button" @click="bonBayarBuka[g.tanggal] = !bonBayarBuka[g.tanggal]" class="w-full flex items-center justify-between gap-3 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left transition">
+                <div class="flex items-center gap-2 min-w-0">
                   <span class="text-slate-500 text-xs transition-transform duration-200 inline-block" :class="bonBayarBuka[g.tanggal] ? 'rotate-90' : ''">▶</span>
                   <div class="min-w-0">
                     <p class="font-bold text-slate-900 text-sm" x-text="tgl(g.tanggal)"></p>
-                    <p class="text-xs text-slate-500 mt-2" x-text="g.items.length + ' pembayaran' "></p>
+                    <p class="text-xs text-slate-500" x-text="g.items.length + ' pembayaran' "></p>
                   </div>
                 </div>
-                <p class="font-extrabold text-emerald-700 text-base shrink-0" x-text="rp(g.total)"></p>
+                <p class="font-extrabold text-emerald-700 text-sm sm:text-base shrink-0" x-text="rp(g.total)"></p>
               </button>
               <div x-show="bonBayarBuka[g.tanggal]" x-cloak class="divide-y divide-slate-200 border-t border-slate-200">
                 <template x-for="c in g.items" :key="c.id">
-                  <div class="px-4 py-2 flex items-start justify-between gap-5">
+                  <div class="px-4 py-2.5 flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                      <p class="font-bold text-slate-900 text-sm truncate" x-text="c.nama"></p>
-                      <p class="text-xs text-slate-600 mt-2" x-text="c.tanggalTransaksi ? 'Transaksi: ' + c.tanggalTransaksi : (c.jenis === 'TU' ? 'Saldo TU, belum dipakai untuk tagihan' : 'Belum terhubung ke transaksi')"></p>
+                      <p class="font-semibold text-slate-800 text-sm truncate" x-text="c.nama"></p>
+                      <p class="text-[10px] text-slate-400 mt-0.5" x-text="c.tanggalTransaksi ? 'Transaksi: ' + c.tanggalTransaksi : (c.jenis === 'TU' ? 'Saldo TU, belum dipakai untuk tagihan' : 'Belum terhubung ke transaksi')"></p>
                     </div>
                     <div class="text-right shrink-0">
-                      <p class="text-sm font-bold text-emerald-700 whitespace-nowrap" x-text="rp(c.jumlah)"></p>
-                      <p class="text-xs text-slate-500 mt-2" x-text="(c.metode || 'Cash') + ' · ' + (c.jenis || 'TU')"></p>
+                      <p class="font-bold text-emerald-700 text-sm whitespace-nowrap" x-text="rp(c.jumlah)"></p>
+                      <p class="text-[10px] text-slate-500 mt-0.5" x-text="(c.metode || 'Cash') + ' · ' + (c.jenis || 'TU')"></p>
                       <div class="flex justify-end gap-3 mt-1 no-print">
                         <button type="button" @click="bonEditPembayaran(c)" class="text-indigo-700 text-xs font-semibold">Edit</button>
                         <button type="button" @click="bonHapusPembayaran(c)" class="text-rose-600 text-xs font-semibold">Hapus</button>
@@ -1357,48 +1343,7 @@
               </div>
             </div>
           </template>
-          <div x-show="pembayaranBonPerTanggal().length === 0" class="card p-8 text-center text-slate-400 text-sm" x-text="pesanKosong(bonBayarCari, 'Tidak ada pembayaran pada bulan ini.')"></div>
-          </div>
-
-          <!-- Tampilan per orang: tiap orang bisa dibuka untuk melihat pembayaran dan transaksinya -->
-          <div x-show="bonBayarMode === 'orang'" x-cloak class="space-y-2">
-            <template x-for="o in pembayaranBonPerOrangView()" :key="o.key">
-              <div class="card overflow-hidden">
-                <button type="button" @click="bonBayarOrangBuka[o.key] = !bonBayarOrangBuka[o.key]" class="w-full flex items-center justify-between gap-5 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left transition">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="text-slate-500 text-xs transition-transform duration-200 inline-block" :class="bonBayarOrangBuka[o.key] ? 'rotate-90' : ''">▶</span>
-                    <div class="min-w-0">
-                      <p class="font-bold text-slate-900 text-sm truncate" x-text="o.nama"></p>
-                      <p class="text-xs text-slate-500 mt-2" x-text="o.items.length + ' pembayaran'"></p>
-                    </div>
-                  </div>
-                  <p class="font-extrabold text-emerald-700 text-base shrink-0" x-text="rp(o.total)"></p>
-                </button>
-                <div x-show="bonBayarOrangBuka[o.key]" x-cloak class="border-t border-slate-200 divide-y divide-slate-100">
-                  <template x-for="c in o.items" :key="c.id">
-                    <div class="px-4 py-2 flex items-start justify-between gap-5">
-                      <div class="min-w-0">
-                        <div class="flex items-baseline gap-3 flex-wrap">
-                          <span class="text-sm font-bold text-slate-900 whitespace-nowrap" x-text="tgl(c.tgl)"></span>
-                          <span class="text-xs text-slate-500" x-text="(c.metode || 'Cash') + ' · ' + (c.jenis || 'TU')"></span>
-                        </div>
-                        <template x-for="(r, k) in (c.transaksiDetail || [])" :key="k">
-                          <p class="text-xs text-slate-600 mt-2" x-text="r"></p>
-                        </template>
-                        <p x-show="!c.transaksiDetail || !c.transaksiDetail.length" class="text-xs text-slate-500 mt-1" x-text="c.jenis === 'TU' ? 'Saldo TU' : 'Belum terhubung'"></p>
-                        <div class="flex gap-3 mt-1 no-print">
-                          <button type="button" @click="bonEditPembayaran(c)" class="text-indigo-700 text-xs font-semibold">Edit</button>
-                          <button type="button" @click="bonHapusPembayaran(c)" class="text-rose-600 text-xs font-semibold">Hapus</button>
-                        </div>
-                      </div>
-                      <span class="text-sm font-bold text-emerald-700 whitespace-nowrap shrink-0" x-text="rp(c.jumlah)"></span>
-                    </div>
-                  </template>
-                </div>
-              </div>
-            </template>
-            <div x-show="pembayaranBonPerOrang().length === 0" class="card p-8 text-center text-slate-400 text-sm" x-text="pesanKosong(bonBayarCari, 'Tidak ada pembayaran pada bulan ini.')"></div>
-          </div>
+          <div x-show="pembayaranBonPerTanggal().length === 0" class="card p-8 text-center text-slate-400 text-sm">Tidak ada pembayaran pada bulan ini.</div>
         </div>
       </section></template>
 
@@ -1571,7 +1516,7 @@
       </section></template>
 
       <!-- ===== BUAT BON ===== -->
-      <template x-if="view === 'cetak'"><section x-show="view === 'cetak'" x-cloak class="-mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
+      <section x-show="view === 'cetak'" x-cloak class="-mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
 
         <div class="card p-6 space-y-4 lg:col-span-12 min-w-0">
           <div>
@@ -1617,7 +1562,7 @@
             <div class="border-b-4 border-[#0b2f5b] mt-3 mb-3"></div>
             <div class="bp-yth"><span></span><span></span><span></span><span class="bp-kepada">Kepada Yth :</span><span class="bp-nama" x-text="nota.kepada"></span></div>
             <div class="overflow-x-auto"><table class="w-full border-collapse text-xs" style="table-layout:fixed;">
-<colgroup><col style="width:14.9%"><col style="width:21.9%"><col style="width:15.8%"><col style="width:19.5%"><col style="width:27.9%"></colgroup>
+<colgroup><col style="width:19%"><col style="width:17.8%"><col style="width:15.8%"><col style="width:19.5%"><col style="width:27.9%"></colgroup>
               <thead>
                 <tr class="bg-[#4a6a92] text-white">
                   <th class="font-bold border border-slate-600 p-1 sm:p-2 w-14 sm:w-20 text-center text-white"><span class="sm:hidden">TGL</span><span class="hidden sm:inline">TANGGAL</span></th>
@@ -1663,7 +1608,7 @@
   <div class="bp-garis"></div>
   <div class="bp-yth"><span></span><span></span><span></span><span class="bp-kepada">Kepada Yth :</span><span class="bp-nama" x-text="nota.kepada"></span></div>
   <table class="bp-tbl">
-    <colgroup><col style="width:14.9%"><col style="width:21.9%"><col style="width:15.8%"><col style="width:19.5%"><col style="width:27.9%"></colgroup>
+    <colgroup><col style="width:19%"><col style="width:17.8%"><col style="width:15.8%"><col style="width:19.5%"><col style="width:27.9%"></colgroup>
     <thead><tr><th>TANGGAL</th><th>DESKRIPSI</th><th>QTY</th><th>HARGA</th><th>TOTAL HARGA</th></tr></thead>
     <tbody>
       <template x-for="(r, i) in bpRows()" :key="i"><tr><td x-text="r.tgl"></td><td class="kiri" x-text="r.desk"></td><td x-text="r.qty"></td><td class="kanan" x-text="r.harga"></td><td class="kanan" x-text="r.total"></td></tr></template>
@@ -1678,7 +1623,7 @@
   </div>
 </div>
 </div>
-</section></template>
+</section>
 
     </main>
 <nav class="md:hidden fixed bottom-4 inset-x-4 z-40 mx-auto max-w-md">
@@ -2189,6 +2134,7 @@
 </div>
 
 <button x-show="view === 'cetak'" x-cloak @click="window.print()" aria-label="Cetak bon" class="no-print fixed right-4 bottom-24 md:bottom-8 z-40 w-14 h-14 rounded-full bg-[#0b2f5b] text-white shadow-lg flex items-center justify-center"><i class="ph-fill ph-printer" style="font-size:24px;line-height:1;"></i></button>
+<button x-show="view === 'cetak'" x-cloak @click="kirimBonGambar()" aria-label="Kirim bon ke WhatsApp" class="no-print fixed right-24 bottom-24 md:bottom-8 z-40 w-14 h-14 rounded-full bg-emerald-600 text-white shadow-lg flex items-center justify-center"><i class="ph-fill ph-whatsapp-logo text-2xl" aria-hidden="true"></i></button>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -2385,6 +2331,7 @@ function app() {
       });
       this.$watch(() => this.snapshotState(),
         v => {
+          window.__rbCache = new Map();
           if (!this.siapSimpan || this._savingWatch || !this._localReady || v === this._lastSnapshot) return;
           this._pendingLocalSnapshot = v;
           clearTimeout(this._localSaveTimer);
@@ -3188,6 +3135,12 @@ function app() {
       if (c && c.kind === 'D') this.alokasiNamaD(c.nama);
       else if (c) this.alokasiNama(c.nama);
     },
+    syncModal(b) {
+      const pc = this.notaPecah && this.notaPecah[b.id];
+      if (!pc || !Array.isArray(pc.pieces) || !pc.pieces.length) return;
+      const tq = pc.pieces.reduce((t, x) => t + (parseFloat(x.qty) || 0), 0);
+      if (tq > 0) b.modal = pc.pieces.reduce((t, x) => t + (parseFloat(x.qty) || 0) * (Number(x.modal) || 0), 0) / tq;
+    },
     piecesOf(b) {
       const pc = this.notaPecah && this.notaPecah[b.id];
       return pc && Array.isArray(pc.pieces) && pc.pieces.length ? pc.pieces : [b];
@@ -3206,7 +3159,12 @@ function app() {
     // Tanpa cache: selalu hitung ulang dari data terbaru agar perubahan
     // nota pengirim dan centengan langsung tercermin di Dashboard.
     hitungPengirim(nama) {
-      return this.hitungPengirimRaw(nama);
+      if (!window.__rbCache) window.__rbCache = new Map();
+      const kunci = 'hp|' + this.currentDay + '|' + nama;
+      if (window.__rbCache.has(kunci)) return window.__rbCache.get(kunci);
+      const hasil = this.hitungPengirimRaw(nama);
+      window.__rbCache.set(kunci, hasil);
+      return hasil;
     },
     hitungPengirimRaw(nama) {
       const k = (nama || '').trim().toLowerCase();
@@ -3873,25 +3831,34 @@ function app() {
       this.rekapAktif = buka ? p.nama : '';
     },
     rekapBarang(p) {
+      if (!window.__rbCache) window.__rbCache = new Map();
+      const kunci = this.currentDay + '|' + p.id;
+      if (window.__rbCache.has(kunci)) return window.__rbCache.get(kunci);
       const out = [];
       this.dayBarang(p).forEach(b => {
         const trx = this.dayTrx(p, b);
         const terjualTot = trx.reduce((t, x) => t + (parseFloat(x.qty) || 0), 0);
         const jualTot = trx.reduce((t, x) => t + (Number(x.total) || 0), 0);
-        const harga = terjualTot > 0 ? jualTot / terjualTot : 0;
         const pcs = this.piecesOf(b);
         const split = pcs[0] !== b;
-        const selisih = split ? pcs.reduce((t, pc) => t + (parseFloat(pc.qty) || 0), 0) - (parseFloat(b.qty) || 0) : 0;
-        let sisa = terjualTot;
-        const alok = pcs.map(pc => { const take = Math.min(sisa, parseFloat(pc.qty) || 0); sisa -= take; return take; });
-        if (sisa > 0 && alok.length) alok[alok.length - 1] += sisa;
+        const masukTot = pcs.reduce((t, pc) => t + (parseFloat(pc.qty) || 0), 0);
+        const selisih = split ? masukTot - (parseFloat(b.qty) || 0) : 0;
+        const mt = pcs.map(pc => (parseFloat(pc.qty) || 0) * (Number(pc.modal) || 0));
+        const sumMt = mt.reduce((t, x) => t + x, 0);
+        const bagian = pcs.map((pc, k) => {
+          if (sumMt > 0) return jualTot * mt[k] / sumMt;
+          return masukTot > 0 ? jualTot * (parseFloat(pc.qty) || 0) / masukTot : 0;
+        });
+        const bulat = bagian.map(x => Math.round(x));
+        const selisihJual = Math.round(jualTot) - bulat.reduce((t, x) => t + x, 0);
+        if (bulat.length) bulat[bulat.length - 1] += selisihJual;
         pcs.forEach((pc, k) => {
           const qty = parseFloat(pc.qty) || 0;
-          const terjual = terjualTot > 0 ? alok[k] : (k === 0 ? 0 : 0);
-          const jual = terjualTot > 0 ? alok[k] * harga : (k === 0 ? jualTot : 0);
-          out.push({ id: b.id + '|' + k, ref: b, pc, split, primer: k === 0, nama: b.nama, dus: '', masuk: qty, terjual, modalTotal: (Number(pc.modal) || 0) * qty, jual, selisih: Math.round(selisih * 1000) / 1000 });
+          const terjual = masukTot > 0 ? terjualTot * qty / masukTot : 0;
+          out.push({ id: b.id + '|' + k, ref: b, pc, split, primer: k === 0, nama: b.nama, dus: '', masuk: qty, terjual, modalTotal: mt[k], jual: bulat[k], selisih: Math.round(selisih * 1000) / 1000 });
         });
       });
+      window.__rbCache.set(kunci, out);
       return out;
     },
     bukaPecah(r, p) {
@@ -3899,8 +3866,8 @@ function app() {
       this.pecahId = r.id;
       this.pecahBarang = r;
       this.pecahP = p.id;
-      this.pecahRows = this.piecesOf(r.ref).map(pc => ({ qty: String(pc.qty ?? ''), modal: String(pc.modal ?? '') }));
-      while (this.pecahRows.length < 2) this.pecahRows.push({ qty: '', modal: String(r.ref.modal ?? '') });
+      this.pecahRows = this.piecesOf(r.ref).map(pc => ({ qty: String(pc.qty ?? ''), modal: this.fmt(pc.modal) }));
+      while (this.pecahRows.length < 2) this.pecahRows.push({ qty: '', modal: this.fmt(r.ref.modal) });
     },
     tutupPecah() { this.pecahId = null; this.pecahBarang = null; this.pecahP = null; this.pecahRows = []; },
     pecahValid(r) {
@@ -3910,17 +3877,22 @@ function app() {
       return this.pecahRows.length >= 2 && this.pecahRows.every(pc => q(pc.qty) > 0) && Math.abs(tot - (parseFloat(r.ref.qty) || 0)) < 0.001;
     },
     simpanPecah(r) {
+      window.__rbCache = new Map();
       if (!this.pecahValid(r)) return;
       const q = v => parseFloat(String(v).replace(',', '.')) || 0;
-      const pieces = this.pecahRows.map(pc => ({ id: uid(), qty: q(pc.qty), modal: this.dg(pc.modal) }));
+      const old = (this.notaPecah[r.ref.id] && this.notaPecah[r.ref.id].pieces) || [];
+      const pieces = this.pecahRows.map((pc, i) => ({ id: (old[i] && old[i].id) || uid(), qty: q(pc.qty), modal: this.dg(pc.modal) }));
       this.notaPecah = { ...this.notaPecah, [r.ref.id]: { pieces } };
+      this.syncModal(r.ref);
       this.tutupPecah();
     },
     setModalNota(r, val) {
-      if (r.split) { r.pc.modal = val; return; }
-      this.notaPecah = { ...this.notaPecah, [r.ref.id]: { pieces: [{ id: uid(), qty: parseFloat(r.ref.qty) || 0, modal: val }] } };
+      window.__rbCache = new Map();
+      if (r.split) { r.pc.modal = val; this.syncModal(r.ref); return; }
+      r.ref.modal = val;
     },
     gabungPecah(r) {
+      window.__rbCache = new Map();
       const n = { ...this.notaPecah }; delete n[r.ref.id]; this.notaPecah = n; this.tutupPecah();
     },
     modalP(p) { return this.rekapBarang(p).reduce((s, r) => s + r.modalTotal, 0); },
@@ -4012,6 +3984,14 @@ function app() {
 
     // Rekap pembayaran bon (Pengecer & Diluar), berdasarkan tanggal pembayaran.
     pembayaranBonList() {
+      if (!window.__rbCache) window.__rbCache = new Map();
+      const kunci = 'w|pembayaranBonList|' + JSON.stringify([this.currentDay, this.bonUrut, this.bonBayarUrut, this.bonBulan, this.bonBayarBulan, this.rekapBulan]);
+      if (window.__rbCache.has(kunci)) return window.__rbCache.get(kunci);
+      const hasil = this._pembayaranBonListRaw();
+      window.__rbCache.set(kunci, hasil);
+      return hasil;
+    },
+    _pembayaranBonListRaw() {
       // Satu input pembayaran tetap dihitung satu pembayaran/TU, meskipun alokasinya
       // menyentuh beberapa transaksi atau terbagi ke Pengecer dan Diluar.
       const map = new Map();
@@ -4070,6 +4050,14 @@ function app() {
       return this.pembayaranBonList().filter(c => (c.tgl || '').startsWith(bulan)).reduce((sum, c) => sum + (Number(c.jumlah) || 0), 0);
     },
     pembayaranBonPerTanggal() {
+      if (!window.__rbCache) window.__rbCache = new Map();
+      const kunci = 'w|pembayaranBonPerTanggal|' + JSON.stringify([this.currentDay, this.bonUrut, this.bonBayarUrut, this.bonBulan, this.bonBayarBulan, this.rekapBulan]);
+      if (window.__rbCache.has(kunci)) return window.__rbCache.get(kunci);
+      const hasil = this._pembayaranBonPerTanggalRaw();
+      window.__rbCache.set(kunci, hasil);
+      return hasil;
+    },
+    _pembayaranBonPerTanggalRaw() {
       const map = {};
       const bulan = this.pembayaranBonBulanAktif();
       this.pembayaranBonList().filter(c => (c.tgl || '').startsWith(bulan)).forEach(c => {
@@ -4124,6 +4112,14 @@ function app() {
       this.pembayaranBonPerTanggalView().forEach(g => { this.bonBayarBuka[g.tanggal] = true; });
     },
     pembayaranBonPerOrang() {
+      if (!window.__rbCache) window.__rbCache = new Map();
+      const kunci = 'w|pembayaranBonPerOrang|' + JSON.stringify([this.currentDay, this.bonUrut, this.bonBayarUrut, this.bonBulan, this.bonBayarBulan, this.rekapBulan]);
+      if (window.__rbCache.has(kunci)) return window.__rbCache.get(kunci);
+      const hasil = this._pembayaranBonPerOrangRaw();
+      window.__rbCache.set(kunci, hasil);
+      return hasil;
+    },
+    _pembayaranBonPerOrangRaw() {
       const map = {};
       const bulan = this.pembayaranBonBulanAktif();
       const urut = this.bonBayarUrut === 'lama' ? 1 : -1;
@@ -4150,7 +4146,58 @@ function app() {
     },
 
     // ===== tagihan (Termasuk Pengecer & Diluar) =====
+    cetakBon() {
+      const el = document.getElementById('bon-cetak');
+      if (!el) { window.print(); return; }
+      const gaya = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]')).map(n => n.outerHTML).join('\n');
+      const w = window.open('', '_blank');
+      if (!w) { window.print(); return; }
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cetak Bon</title>' + gaya + '</head><body style="margin:0;background:#fff"><div id="bon-cetak" style="display:block">' + el.innerHTML + '</div></body></html>');
+      w.document.close();
+      setTimeout(() => { w.focus(); w.print(); }, 700);
+    },
+    async kirimBonGambar() {
+      const asli = document.getElementById('cetak');
+      if (!asli) return;
+      if (typeof htmlToImage === 'undefined') {
+        await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+      }
+      const klon = asli.cloneNode(true);
+      klon.removeAttribute('id');
+      klon.style.display = 'block';
+      klon.style.width = asli.offsetWidth + 'px';
+      klon.style.position = 'fixed';
+      klon.style.left = '-10000px';
+      klon.style.top = '0';
+      klon.querySelectorAll('.no-print, button, datalist, input').forEach(n => n.remove());
+      document.body.appendChild(klon);
+      try {
+        const blob = await htmlToImage.toBlob(klon, { pixelRatio: 2, backgroundColor: '#ffffff', cacheBust: true });
+        const nama = 'bon-' + ((this.nota.kepada || 'tanpa-nama').replace(/[^a-z0-9]+/gi, '-')) + '.png';
+        const file = new File([blob], nama, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Bon' });
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = nama; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+      } catch (e) {
+        if (e && e.name !== 'AbortError') alert('Gagal membuat gambar bon.');
+      } finally {
+        klon.remove();
+      }
+    },
     tagihanList() {
+      if (!window.__rbCache) window.__rbCache = new Map();
+      const kunciTl = "tl|" + this.currentDay;
+      if (window.__rbCache.has(kunciTl)) return window.__rbCache.get(kunciTl);
+      const hasilTl = this._tagihanListRaw();
+      window.__rbCache.set(kunciTl, hasilTl);
+      return hasilTl;
+    },
+    _tagihanListRaw() {
       const map = {};
       const pastikan = (nama) => {
         const k = (nama || '-').trim().toLowerCase();
@@ -4199,6 +4246,14 @@ function app() {
       return this.pembayaranBonPerOrang().filter(o => this.cocokCari(o.nama, this.bonBayarCari));
     },
     tagihanPerOrang() {
+      if (!window.__rbCache) window.__rbCache = new Map();
+      const kunci = 'w|tagihanPerOrang|' + JSON.stringify([this.currentDay, this.bonUrut, this.bonBayarUrut, this.bonBulan, this.bonBayarBulan, this.rekapBulan]);
+      if (window.__rbCache.has(kunci)) return window.__rbCache.get(kunci);
+      const hasil = this._tagihanPerOrangRaw();
+      window.__rbCache.set(kunci, hasil);
+      return hasil;
+    },
+    _tagihanPerOrangRaw() {
       const urut = this.bonUrut === 'baru' ? -1 : 1;
       const map = {};
       this.tagihanPerTanggal().forEach(g => g.items.forEach(it => {
@@ -4225,6 +4280,14 @@ function app() {
     },
     // Belum bayar dikelompokkan per tanggal (hari transaksi), lalu per nama di dalamnya.
     tagihanPerTanggal() {
+      if (!window.__rbCache) window.__rbCache = new Map();
+      const kunci = 'w|tagihanPerTanggal|' + JSON.stringify([this.currentDay, this.bonUrut, this.bonBayarUrut, this.bonBulan, this.bonBayarBulan, this.rekapBulan]);
+      if (window.__rbCache.has(kunci)) return window.__rbCache.get(kunci);
+      const hasil = this._tagihanPerTanggalRaw();
+      window.__rbCache.set(kunci, hasil);
+      return hasil;
+    },
+    _tagihanPerTanggalRaw() {
       const hari = {};
       const tambah = (h, nama, jumlah, kat, detail, tu, rinci) => {
         if (!h) h = '-';
