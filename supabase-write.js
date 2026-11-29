@@ -2,11 +2,17 @@
 // Membandingkan keadaan aplikasi dengan keadaan terakhir yang tersimpan, lalu hanya menulis yang berubah.
 // Hapus dilakukan sebagai hapus lunak (dihapus = true), kecuali rincian pembayaran yang dihapus langsung.
 
-const SUPA = { uuid: {}, base: {}, aktif: {}, rinc: new Map(), berjalan: false, antrean: false };
+const SUPA = { uuid: {}, base: {}, aktif: {}, rinc: new Map(), pec: new Map(), berjalan: false, antrean: false };
 const TABEL_TULIS = ['pengirim', 'barang_masuk', 'transaksi_pengecer', 'diluar', 'pembayaran', 'setoran_pengirim'];
 
 const kunciSupa = (...a) => a.map(x => String(x ?? '').trim().toLowerCase()).join('|');
 const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(s || ''));
+
+function normPec(list) {
+  return list
+    .map(r => ({ urutan: Number(r.urutan) || 0, qty: Number(r.qty) || 0, modal: Number(r.modal) || 0 }))
+    .sort((a, b) => a.urutan - b.urutan);
+}
 
 function normRinc(list) {
   return list
@@ -30,6 +36,8 @@ function inisialisasiSupabase(app, db) {
   SUPA.base.pembayaran = new Map();
   SUPA.rinc = new Map();
   for (const [pid, list] of sekarang.rincian) SUPA.rinc.set(pid, JSON.stringify(normRinc(list)));
+  SUPA.pec = new Map();
+  for (const [bu, list] of sekarang.pecahan) SUPA.pec.set(bu, JSON.stringify(normPec(list)));
   setTimeout(() => simpanKeSupabase(app), 2000);
 }
 
@@ -42,7 +50,7 @@ function uuidSupa(t, idApp) {
 
 // Ubah data aplikasi menjadi baris Supabase (hanya field dasar, bukan hasil hitungan).
 function pemetaanSupabase(app) {
-  const rows = { pengirim: [], barang_masuk: [], transaksi_pengecer: [], diluar: [], pembayaran: [], setoran_pengirim: [], rincian: new Map() };
+  const rows = { pengirim: [], barang_masuk: [], transaksi_pengecer: [], diluar: [], pembayaran: [], setoran_pengirim: [], rincian: new Map(), pecahan: new Map() };
 
   const pengirimByKey = new Map();
   const pengirimByNama = new Map();
@@ -125,6 +133,15 @@ function pemetaanSupabase(app) {
     });
   }
 
+  const barangAppIds = new Set(app.barang.map(b => String(b.id)));
+  for (const [bidApp, v] of Object.entries(app.notaPecah || {})) {
+    if (!barangAppIds.has(String(bidApp))) continue;
+    const bu = uuidSupa('barang_masuk', bidApp);
+    const list = (v.pieces || []).filter(pc => Number(pc.qty) > 0)
+      .map((pc, i) => ({ urutan: i + 1, qty: Number(pc.qty) || 0, modal: Number(pc.modal) || 0 }));
+    if (list.length) rows.pecahan.set(bu, list);
+  }
+
   // Rincian: dari rincianBayar setiap transaksi dan diluar (hasil alokasi aplikasi)
   const tambahRinc = (payIdApp, transaksiUuid, jenis, jumlah) => {
     if (!appPayIds.has(String(payIdApp))) return;
@@ -190,6 +207,25 @@ async function simpanKeSupabase(app) {
         SUPA.rinc.set(pid, jsonBaru);
       } else {
         SUPA.rinc.delete(pid);
+      }
+    }
+
+    // Pecahan nota: jika pecahan satu barang berubah, daftarnya diganti seluruhnya.
+    const semuaBid = new Set([...rows.pecahan.keys(), ...SUPA.pec.keys()]);
+    for (const bid of semuaBid) {
+      const baru = rows.pecahan.get(bid) || [];
+      const jsonBaru = JSON.stringify(normPec(baru));
+      if ((SUPA.pec.get(bid) || '[]') === jsonBaru) continue;
+      const { error: e1 } = await sbClient.from('pecahan_nota').delete().eq('barang_masuk_id', bid);
+      if (e1) throw new Error('pecahan hapus: ' + JSON.stringify(e1));
+      if (baru.length) {
+        const { error: e2 } = await sbClient.from('pecahan_nota').insert(
+          baru.map(r => ({ barang_masuk_id: bid, urutan: r.urutan, qty: r.qty, modal: r.modal }))
+        );
+        if (e2) throw new Error('pecahan tulis: ' + JSON.stringify(e2));
+        SUPA.pec.set(bid, jsonBaru);
+      } else {
+        SUPA.pec.delete(bid);
       }
     }
 
