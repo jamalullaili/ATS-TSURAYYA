@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ATS-TSURAYYA (Supabase - baca saja)</title>
+<title>ATS-TSURAYYA (Supabase)</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="supabase-data.js"></script>
 <script src="supabase-state.js"></script>
+<script src="supabase-write.js"></script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
@@ -2341,6 +2342,7 @@ function app() {
       this.$watch(() => this.snapshotState(),
         v => {
           window.__rbCache = new Map();
+          if (this._mode === 'supabase') this.dorongSupabase();
           if (!this.siapSimpan || this._savingWatch || !this._localReady || v === this._lastSnapshot) return;
           this._pendingLocalSnapshot = v;
           clearTimeout(this._localSaveTimer);
@@ -2363,10 +2365,17 @@ function app() {
         const db = await ambilSemuaTabel();
         this.terapkanState(bentukState(db));
         this._localReady = true;
-        this.cloudStatus = 'MODE BACA SAJA dari Supabase · ' + email;
+        inisialisasiSupabase(this, db);
+        this._mode = 'supabase';
+        this.cloudStatus = 'Tersambung ke Supabase · ' + email;
       } catch (e) {
         this.cloudStatus = 'Gagal baca Supabase: ' + e.message;
       }
+    },
+
+    dorongSupabase() {
+      clearTimeout(this._supaTimer);
+      this._supaTimer = setTimeout(() => simpanKeSupabase(this), 1500);
     },
 
     async simpanLokalTertunda() {
