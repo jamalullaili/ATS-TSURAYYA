@@ -45,6 +45,10 @@ async function ambilTabel(tabel) {
     hasil.push(...data);
     if (data.length < UKURAN) break;
   }
+  // Urutkan sesuai urutan asli di aplikasi (ID lama = urutan pembuatan).
+  if (hasil.length && hasil.every(r => r.id_lama !== undefined && r.id_lama !== null && /^\d+$/.test(r.id_lama))) {
+    hasil.sort((a, b) => Number(a.id_lama) - Number(b.id_lama));
+  }
   return hasil;
 }
 
