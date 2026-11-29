@@ -2359,7 +2359,8 @@ function app() {
       try {
         const email = await sudahLogin();
         if (!email) {
-          this.cloudStatus = 'Belum login. Buka tes-state.html, login dulu, lalu buka halaman ini lagi.';
+          this.cloudUser = null;
+          this.cloudStatus = 'Belum login. Tekan Masuk dengan Google.';
           return;
         }
         const db = await ambilSemuaTabel();
@@ -2367,6 +2368,7 @@ function app() {
         this._localReady = true;
         inisialisasiSupabase(this, db);
         this._mode = 'supabase';
+        this.cloudUser = email;
         this.cloudStatus = 'Tersambung ke Supabase · ' + email;
       } catch (e) {
         this.cloudStatus = 'Gagal baca Supabase: ' + e.message;
@@ -5317,17 +5319,12 @@ function app() {
       }
     },
     loginCloud() {
-      if (!this._localReady) { this.cloudStatus = 'Penyimpanan lokal belum siap. Login/sinkronisasi cloud ditahan demi keamanan data.'; return; }
-      if (!fbAuth) { this.cloudStatus = 'Firebase belum termuat, periksa koneksi'; return; }
-      this._manualLogin = true;
-      this.cloudStatus = 'Membuka jendela login Google...';
-      fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => {
-        this._manualLogin = false;
-        const pesan = e.code === 'auth/popup-blocked' ? ' (izinkan pop-up untuk situs ini di Chrome)' : '';
-        this.cloudStatus = 'Login gagal: ' + (e.code || e.message || 'tidak diketahui') + pesan;
-      });
+      sbClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } })
+        .catch(e => { this.cloudStatus = 'Login gagal: ' + e.message; });
     },
-    logoutCloud() { if (fbAuth) fbAuth.signOut(); this.cloudStatus = ''; },
+    logoutCloud() {
+      sbClient.auth.signOut().then(() => location.reload());
+    },
     // ===== Cloud terpisah: setiap transaksi menjadi satu dokumen per minggu =====
     cloudWeekKey(tanggal) {
       const m = String(tanggal || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -5528,6 +5525,7 @@ function app() {
       }
     },
     async sinkronCloud() {
+      if (this._mode === 'supabase') return;
       if (!this._localReady) throw new Error('IndexedDB belum siap; sinkronisasi dihentikan demi keamanan data.');
       await this._saveQueue;
       const ref = fbDb.collection('ats').doc('data');
@@ -5590,6 +5588,7 @@ function app() {
       this.cloudStatus = '✓ Tersinkron ke Cloud · ' + new Date().toLocaleTimeString('id-ID', {hour:'2-digit',minute:'2-digit'});
     },
     async uploadLokalKeCloud() {
+      if (this._mode === 'supabase') return;
       if (!this.cloudUser || !fbDb) { this.cloudStatus = 'Masuk ke akun Google terlebih dahulu.'; return; }
       if (!this._localReady) { this.cloudStatus = 'Penyimpanan lokal belum siap. Upload dibatalkan.'; return; }
       this.ask('Seluruh isi database Cloud akan diganti dengan data lokal pada perangkat ini. Pastikan data lokal sudah benar dan cadangan JSON tersedia. Lanjutkan upload?', async () => {
@@ -5607,6 +5606,7 @@ function app() {
       }, 'Upload ke Cloud');
     },
     async ambilDariCloud() {
+      if (this._mode === 'supabase') return;
       if (!this.cloudUser || !fbDb) { this.cloudStatus = 'Masuk ke akun Google terlebih dahulu.'; return; }
       if (!this._localReady) { this.cloudStatus = 'Penyimpanan lokal belum siap.'; return; }
       this.ask('Data lokal akan diganti seluruhnya dengan data dari Cloud. Pastikan data lokal sudah memiliki cadangan JSON jika masih diperlukan. Lanjutkan?', async () => {
@@ -5646,6 +5646,7 @@ function app() {
       }, 'Ambil dari Cloud');
     },
     async dorongCloud(forceLocal = false) {
+      if (this._mode === 'supabase') return;
       if (!fbDb || !this.cloudUser || !this._localReady) return;
       await this._saveQueue;
       const state = this.siapkanIdCloud(JSON.parse(this.snapshotState()));
