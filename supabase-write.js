@@ -3,7 +3,7 @@
 // Hapus dilakukan sebagai hapus lunak (dihapus = true), kecuali rincian pembayaran yang dihapus langsung.
 
 const SUPA = { uuid: {}, base: {}, aktif: {}, rinc: new Map(), pec: new Map(), berjalan: false, antrean: false };
-const TABEL_TULIS = ['pengirim', 'barang_masuk', 'transaksi_pengecer', 'diluar', 'pembayaran', 'setoran_pengirim'];
+const TABEL_TULIS = ['pengirim', 'barang_masuk', 'transaksi_pengecer', 'diluar', 'pembayaran', 'setoran_pengirim', 'uang_makan_anak', 'uang_makan_bayar', 'uang_makan_absen'];
 
 const kunciSupa = (...a) => a.map(x => String(x ?? '').trim().toLowerCase()).join('|');
 const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(s || ''));
@@ -88,6 +88,19 @@ function pemetaanSupabase(app) {
       qty: Number(t.qty) || 0, harga: Number(t.harga) || 0, total: Number(t.total) || 0, dihapus: false
     });
   }
+
+  rows.uang_makan_anak = app.anakBuah.map(a => ({
+    id: uuidSupa('uang_makan_anak', a.id), id_lama: String(a.id), nama: String(a.nama || '').trim(), dihapus: false
+  }));
+  const anakIds = new Set(app.anakBuah.map(a => String(a.id)));
+  rows.uang_makan_bayar = app.bayarMakan.filter(b => anakIds.has(String(b.anakId))).map(b => ({
+    id: uuidSupa('uang_makan_bayar', b.id), id_lama: String(b.id), anak_id: uuidSupa('uang_makan_anak', b.anakId),
+    tanggal: b.tanggal, jumlah: Number(b.jumlah) || 0, dihapus: false
+  }));
+  rows.uang_makan_absen = app.absenMakan.filter(x => anakIds.has(String(x.anakId))).map(x => ({
+    id: uuidSupa('uang_makan_absen', x.id), id_lama: String(x.id), anak_id: uuidSupa('uang_makan_anak', x.anakId),
+    hari: x.hari, tidak_hadir: true, dihapus: false
+  }));
 
   for (const x of app.diluar) {
     rows.diluar.push({
