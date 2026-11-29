@@ -1,33 +1,44 @@
-// Menulis perubahan pengirim, barang, transaksi pengecer, dan diluar ke Supabase.
-// Membandingkan keadaan aplikasi dengan keadaan terakhir yang tersimpan,
-// lalu hanya menulis baris yang berubah. Hapus dilakukan sebagai hapus lunak (dihapus = true).
+// Menulis perubahan ke Supabase: pengirim, barang, transaksi pengecer, diluar, pembayaran, dan rincian pembayaran.
+// Membandingkan keadaan aplikasi dengan keadaan terakhir yang tersimpan, lalu hanya menulis yang berubah.
+// Hapus dilakukan sebagai hapus lunak (dihapus = true), kecuali rincian pembayaran yang dihapus langsung.
 
-const SUPA = { uuid: {}, base: {}, aktif: {}, berjalan: false, antrean: false };
-const TABEL_TULIS = ['pengirim', 'barang_masuk', 'transaksi_pengecer', 'diluar'];
+const SUPA = { uuid: {}, base: {}, aktif: {}, rinc: new Map(), berjalan: false, antrean: false };
+const TABEL_TULIS = ['pengirim', 'barang_masuk', 'transaksi_pengecer', 'diluar', 'pembayaran'];
 
 const kunciSupa = (...a) => a.map(x => String(x ?? '').trim().toLowerCase()).join('|');
+const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(s || ''));
+
+function normRinc(list) {
+  return list
+    .map(r => ({ transaksi_id: String(r.transaksi_id), jenis_transaksi: r.jenis_transaksi, jumlah: Number(r.jumlah) || 0 }))
+    .sort((a, b) => (a.transaksi_id + a.jenis_transaksi).localeCompare(b.transaksi_id + b.jenis_transaksi));
+}
 
 // Dipanggil sekali saat data dimuat dari Supabase.
 function inisialisasiSupabase(app, db) {
+  SUPA.uuid.grup = new Map();
   for (const t of TABEL_TULIS) {
     SUPA.uuid[t] = new Map(db[t].map(r => [String(r.id_lama), r.id]));
-    SUPA.aktif[t] = new Set(db[t].map(r => r.id));
+    SUPA.aktif[t] = new Set(db[t].filter(r => !(t === 'pembayaran' && r.kind === 'L')).map(r => r.id));
   }
   const sekarang = pemetaanSupabase(app);
   for (const t of TABEL_TULIS) {
     SUPA.base[t] = new Map(sekarang[t].map(r => [r.id, JSON.stringify(r)]));
   }
+  SUPA.rinc = new Map();
+  for (const [pid, list] of sekarang.rincian) SUPA.rinc.set(pid, JSON.stringify(normRinc(list)));
 }
 
 function uuidSupa(t, idApp) {
   const k = String(idApp);
+  if (!SUPA.uuid[t]) SUPA.uuid[t] = new Map();
   if (!SUPA.uuid[t].has(k)) SUPA.uuid[t].set(k, crypto.randomUUID());
   return SUPA.uuid[t].get(k);
 }
 
 // Ubah data aplikasi menjadi baris Supabase (hanya field dasar, bukan hasil hitungan).
 function pemetaanSupabase(app) {
-  const rows = { pengirim: [], barang_masuk: [], transaksi_pengecer: [], diluar: [] };
+  const rows = { pengirim: [], barang_masuk: [], transaksi_pengecer: [], diluar: [], pembayaran: [], rincian: new Map() };
 
   const pengirimByKey = new Map();
   for (const p of app.pengirim) {
@@ -54,6 +65,7 @@ function pemetaanSupabase(app) {
   }
 
   for (const t of app.trx) {
+    if ((t.jenis || '').startsWith('Lapak')) continue;
     const barangAppId = barangByKey.get(kunciSupa(t.hari, t.pengirim, t.barang));
     if (barangAppId === undefined) continue;
     rows.transaksi_pengecer.push({
@@ -71,6 +83,36 @@ function pemetaanSupabase(app) {
       items: x.items || [], dihapus: false
     });
   }
+
+  const appPayIds = new Set(app.pembayaran.map(p => String(p.id)));
+  for (const p of app.pembayaran) {
+    const id = uuidSupa('pembayaran', p.id);
+    const grup = p.grupId == null ? null : (isUuid(p.grupId) ? String(p.grupId) : uuidSupa('grup', p.grupId));
+    rows.pembayaran.push({
+      id, id_lama: String(p.id), grup_id: grup, kind: p.kind === 'D' ? 'D' : 'P',
+      nama: String(p.nama || '').trim(), tgl: p.tgl, jumlah: Number(p.jumlah) || 0,
+      metode: p.metode === 'Tf' ? 'Tf' : 'Cash',
+      niat: (p.niat || p.jenis) === 'Lunas' ? 'Lunas' : 'TU',
+      potongan: !!p.potongan, dihapus: false
+    });
+  }
+
+  // Rincian: dari rincianBayar setiap transaksi dan diluar (hasil alokasi aplikasi)
+  const tambahRinc = (payIdApp, transaksiUuid, jenis, jumlah) => {
+    if (!appPayIds.has(String(payIdApp))) return;
+    const pid = uuidSupa('pembayaran', payIdApp);
+    if (!rows.rincian.has(pid)) rows.rincian.set(pid, []);
+    rows.rincian.get(pid).push({ transaksi_id: transaksiUuid, jenis_transaksi: jenis, jumlah: Number(jumlah) || 0 });
+  };
+  for (const t of app.trx) {
+    if ((t.jenis || '').startsWith('Lapak')) continue;
+    const tu = uuidSupa('transaksi_pengecer', t.id);
+    for (const rb of t.rincianBayar || []) tambahRinc(rb.payId, tu, 'P', rb.jumlah);
+  }
+  for (const x of app.diluar) {
+    const du = uuidSupa('diluar', x.id);
+    for (const rb of x.rincianBayar || []) tambahRinc(rb.payId, du, 'D', rb.jumlah);
+  }
   return rows;
 }
 
@@ -79,6 +121,7 @@ async function simpanKeSupabase(app) {
   SUPA.berjalan = true;
   try {
     const rows = pemetaanSupabase(app);
+
     for (const t of TABEL_TULIS) {
       const base = SUPA.base[t];
       const ubah = rows[t].filter(r => base.get(r.id) !== JSON.stringify(r));
@@ -95,6 +138,26 @@ async function simpanKeSupabase(app) {
       SUPA.base[t] = new Map(rows[t].map(r => [r.id, JSON.stringify(r)]));
       SUPA.aktif[t] = sekarang;
     }
+
+    // Rincian pembayaran: jika isi rincian satu pembayaran berubah, ganti seluruhnya.
+    const semuaPid = new Set([...rows.rincian.keys(), ...SUPA.rinc.keys()]);
+    for (const pid of semuaPid) {
+      const baru = rows.rincian.get(pid) || [];
+      const jsonBaru = JSON.stringify(normRinc(baru));
+      if ((SUPA.rinc.get(pid) || '[]') === jsonBaru) continue;
+      const { error: e1 } = await sbClient.from('pembayaran_rincian').delete().eq('pembayaran_id', pid);
+      if (e1) throw new Error('rincian hapus: ' + JSON.stringify(e1));
+      if (baru.length) {
+        const { error: e2 } = await sbClient.from('pembayaran_rincian').insert(
+          baru.map(r => ({ pembayaran_id: pid, transaksi_id: r.transaksi_id, jenis_transaksi: r.jenis_transaksi, jumlah: r.jumlah }))
+        );
+        if (e2) throw new Error('rincian tulis: ' + JSON.stringify(e2));
+        SUPA.rinc.set(pid, jsonBaru);
+      } else {
+        SUPA.rinc.delete(pid);
+      }
+    }
+
     app.cloudStatus = '✓ Tersimpan ke Supabase · ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
     app.cloudStatus = 'GAGAL simpan ke Supabase: ' + e.message;
