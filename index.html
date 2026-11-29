@@ -5726,7 +5726,7 @@ function app() {
       return 'Cadangan terakhir: ' + new Date(t).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + '. Berikutnya dalam 3 hari.';
     },
     exportJSON() {
-      const blob = new Blob([JSON.stringify({ backupSchemaVersion: 2, exportedAt: new Date().toISOString(), makanMulai: this.makanMulai, anakBuah: this.anakBuah, makanDays: this.makanDays, absenMakan: this.absenMakan, bayarMakan: this.bayarMakan, days: this.days, currentDay: this.currentDay, pengirim: this.pengirim, barang: this.barang, trx: this.trx, diluar: this.diluar, setoran: this.setoran, pembayaran: this.pembayaran, pembayaranP: this.pembayaranP, riwayat: this.riwayat }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ backupSchemaVersion: 2, exportedAt: new Date().toISOString(), makanMulai: this.makanMulai, anakBuah: this.anakBuah, makanDays: this.makanDays, absenMakan: this.absenMakan, bayarMakan: this.bayarMakan, days: this.days, currentDay: this.currentDay, pengirim: this.pengirim, barang: this.barang, notaPecah: this.notaPecah, trx: this.trx, diluar: this.diluar, setoran: this.setoran, pembayaran: this.pembayaran, pembayaranP: this.pembayaranP, riwayat: this.riwayat }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = this.namaFileCadangan();
