@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ATS-TSURAYYA (Supabase)</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="supabase-data.js"></script>
-<script src="supabase-state.js"></script>
-<script src="supabase-write.js"></script>
+<script src="supabase-data.js?v=3"></script>
+<script src="supabase-state.js?v=3"></script>
+<script src="supabase-write.js?v=3"></script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
@@ -5885,7 +5885,7 @@ document.addEventListener('click', () => setTimeout(fitJudul, 60));
 </script>
 <script>
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js').catch(() => {}));
+  // service worker dinonaktifkan di halaman Supabase agar file selalu terbaru
 }
 </script>
 <script>
