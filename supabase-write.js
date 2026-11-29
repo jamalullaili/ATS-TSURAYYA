@@ -3,7 +3,7 @@
 // Hapus dilakukan sebagai hapus lunak (dihapus = true), kecuali rincian pembayaran yang dihapus langsung.
 
 const SUPA = { uuid: {}, base: {}, aktif: {}, rinc: new Map(), pec: new Map(), berjalan: false, antrean: false };
-const TABEL_TULIS = ['pengirim', 'barang_masuk', 'transaksi_pengecer', 'diluar', 'pembayaran', 'setoran_pengirim', 'uang_makan_anak', 'uang_makan_bayar', 'uang_makan_absen'];
+const TABEL_TULIS = ['pengirim', 'barang_masuk', 'transaksi_pengecer', 'diluar', 'pembayaran', 'setoran_pengirim', 'uang_makan_anak', 'uang_makan_bayar', 'uang_makan_absen', 'riwayat'];
 
 const kunciSupa = (...a) => a.map(x => String(x ?? '').trim().toLowerCase()).join('|');
 const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(s || ''));
@@ -101,6 +101,15 @@ function pemetaanSupabase(app) {
     id: uuidSupa('uang_makan_absen', x.id), id_lama: String(x.id), anak_id: uuidSupa('uang_makan_anak', x.anakId),
     hari: x.hari, tidak_hadir: true, dihapus: false
   }));
+
+  rows.riwayat = app.riwayat.map(r => {
+    const ms = Number(r.id);
+    return {
+      id: uuidSupa('riwayat', r.id), id_lama: String(r.id),
+      waktu: new Date(ms > 1e12 ? ms : Date.now()).toISOString(),
+      nama: r.nama || '', teks: r.teks || '', dihapus: false
+    };
+  });
 
   for (const x of app.diluar) {
     rows.diluar.push({
