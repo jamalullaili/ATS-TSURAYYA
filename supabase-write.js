@@ -19,14 +19,18 @@ function inisialisasiSupabase(app, db) {
   SUPA.uuid.grup = new Map();
   for (const t of TABEL_TULIS) {
     SUPA.uuid[t] = new Map(db[t].map(r => [String(r.id_lama), r.id]));
-    SUPA.aktif[t] = new Set(db[t].filter(r => !(t === 'pembayaran' && r.kind === 'L')).map(r => r.id));
+    SUPA.aktif[t] = new Set(db[t].map(r => r.id));
   }
   const sekarang = pemetaanSupabase(app);
   for (const t of TABEL_TULIS) {
     SUPA.base[t] = new Map(sekarang[t].map(r => [r.id, JSON.stringify(r)]));
   }
+  // Transaksi & pembayaran ditulis ulang sekali, supaya baris Lapak yang sempat ditandai terhapus dipulihkan.
+  SUPA.base.transaksi_pengecer = new Map();
+  SUPA.base.pembayaran = new Map();
   SUPA.rinc = new Map();
   for (const [pid, list] of sekarang.rincian) SUPA.rinc.set(pid, JSON.stringify(normRinc(list)));
+  setTimeout(() => simpanKeSupabase(app), 2000);
 }
 
 function uuidSupa(t, idApp) {
@@ -65,7 +69,6 @@ function pemetaanSupabase(app) {
   }
 
   for (const t of app.trx) {
-    if ((t.jenis || '').startsWith('Lapak')) continue;
     const barangAppId = barangByKey.get(kunciSupa(t.hari, t.pengirim, t.barang));
     if (barangAppId === undefined) continue;
     rows.transaksi_pengecer.push({
@@ -97,6 +100,17 @@ function pemetaanSupabase(app) {
     });
   }
 
+  for (const t of app.trx) {
+    if (!(t.jenis || '').startsWith('Lapak')) continue;
+    const bayar = Number(t.bayar) || 0;
+    if (bayar <= 0) continue;
+    rows.pembayaran.push({
+      id: uuidSupa('pembayaran', 'lapak-' + t.id), id_lama: 'lapak-' + t.id, grup_id: null, kind: 'L',
+      nama: 'Lapak', tgl: t.tanggal || t.hari, jumlah: bayar, metode: /Tf/.test(t.status || '') ? 'Tf' : 'Cash',
+      niat: bayar >= (Number(t.total) || 0) ? 'Lunas' : 'TU', potongan: false, dihapus: false
+    });
+  }
+
   // Rincian: dari rincianBayar setiap transaksi dan diluar (hasil alokasi aplikasi)
   const tambahRinc = (payIdApp, transaksiUuid, jenis, jumlah) => {
     if (!appPayIds.has(String(payIdApp))) return;
@@ -105,8 +119,15 @@ function pemetaanSupabase(app) {
     rows.rincian.get(pid).push({ transaksi_id: transaksiUuid, jenis_transaksi: jenis, jumlah: Number(jumlah) || 0 });
   };
   for (const t of app.trx) {
-    if ((t.jenis || '').startsWith('Lapak')) continue;
     const tu = uuidSupa('transaksi_pengecer', t.id);
+    if ((t.jenis || '').startsWith('Lapak')) {
+      const bayar = Number(t.bayar) || 0;
+      if (bayar <= 0) continue;
+      const pid = uuidSupa('pembayaran', 'lapak-' + t.id);
+      if (!rows.rincian.has(pid)) rows.rincian.set(pid, []);
+      rows.rincian.get(pid).push({ transaksi_id: tu, jenis_transaksi: 'L', jumlah: bayar });
+      continue;
+    }
     for (const rb of t.rincianBayar || []) tambahRinc(rb.payId, tu, 'P', rb.jumlah);
   }
   for (const x of app.diluar) {
