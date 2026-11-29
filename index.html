@@ -463,7 +463,7 @@
       </div>
 
       <!-- ===== DASHBOARD ===== -->
-      <section x-show="view === 'dashboard'" x-cloak class="space-y-6">
+      <template x-if="view === 'dashboard'"><section x-show="view === 'dashboard'" x-cloak class="space-y-6">
         <div class="text-center -mt-8 -mb-2">
           <p lang="ar" dir="rtl" class="font-arabic text-4xl sm:text-5xl text-black leading-none">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
         </div>
@@ -732,10 +732,10 @@
             </template>
           </div>
         </div>
-      </section>
+      </section></template>
 
       <!-- ===== PENJUALAN (CATATAN) ===== -->
-      <section x-show="view === 'penjualan'" x-cloak class="space-y-6">
+      <template x-if="view === 'penjualan'"><section x-show="view === 'penjualan'" x-cloak class="space-y-6">
       <!-- Kotak ringkas: nama yang belum bayar dan TU -->
       <div x-data="{ belumExpanded: false }" class="space-y-2">
         <button type="button" @click="belumExpanded = !belumExpanded" :aria-expanded="belumExpanded.toString()" class="w-full rounded-2xl border border-slate-200 bg-white p-3 shadow-sm flex items-center gap-3 text-left hover:border-slate-300 transition">
@@ -937,9 +937,9 @@
             </table>
           </div>
         </div>
-      </section>
+      </section></template>
 
-      <section x-show="view === 'nota' || view === 'setoran'" x-cloak class="space-y-6">
+      <template x-if="view === 'nota' || view === 'setoran'"><section x-show="view === 'nota' || view === 'setoran'" x-cloak class="space-y-6">
         <!-- ===== PENGIRIM: REKAP & SETORAN ===== -->
         <!-- Rekap bulanan per pengirim: per tanggal, bisa diklik untuk melihat barang dan total -->
         <!-- Tab Nota / Rekap: kartu terpisah, ukurannya sama dengan tab di menu Bon -->
@@ -957,7 +957,7 @@
             <span class="text-xs opacity-75">Rekap bulanan</span>
           </button>
         </div>
-        <div x-show="notaTab === 'rekap'" x-cloak class="space-y-4">
+        <template x-if="notaTab === 'rekap'"><div class="space-y-4">
           <div class="card p-6 flex flex-col">
             <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold" x-text="rekapAktif ? 'Belum dibayar · ' + rekapAktif : 'Belum dibayar · Pengirim & Centengan'"></p>
             <div class="flex items-center justify-between gap-3 mt-1">
@@ -1069,7 +1069,7 @@
               </div>
             </template>
           </div>
-        </div>
+        </div></template>
         <div x-show="notaTab === 'nota'" class="space-y-6">
         <div class="card p-4 bg-amber-50/70 border-amber-200 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2">
@@ -1147,10 +1147,10 @@
         </template>
         <div x-show="dayPengirim().length === 0" class="card p-10 text-center text-slate-400">Belum ada pengirim di tanggal ini. Tambahkan dari halaman Penjualan.</div>
       </div>
-      </section>
+      </section></template>
 
       <!-- ===== BELUM BAYAR (TAGIHAN & DILUAR) ===== -->
-      <section x-show="view === 'bon'" x-cloak class="space-y-5">
+      <template x-if="view === 'bon'"><section x-show="view === 'bon'" x-cloak class="space-y-5">
         <!-- Pilihan menu Bon: memakai kontrol ringkas yang senada dengan kontrol lain -->
         <div class="grid grid-cols-2 gap-2 sm:gap-3 no-print w-full">
           <button type="button" @click="bonTab = 'belum'"
@@ -1370,10 +1370,10 @@
             <div x-show="pembayaranBonPerOrang().length === 0" class="card p-8 text-center text-slate-400 text-sm" x-text="pesanKosong(bonBayarCari, 'Tidak ada pembayaran pada bulan ini.')"></div>
           </div>
         </div>
-      </section>
+      </section></template>
 
       <!-- ===== UANG MAKAN ===== -->
-      <section x-show="view === 'uangmakan'" x-cloak class="space-y-6">
+      <template x-if="view === 'uangmakan'"><section x-show="view === 'uangmakan'" x-cloak class="space-y-6">
         <div class="card p-5 space-y-3">
           <h3 class="font-bold text-stone-900">Rekap Kehadiran</h3>
           <p class="text-xs text-stone-500">Perhitungan hari dimulai setiap pukul 12.00 siang, bukan saat pergantian tanggal. Hari yang sudah dibayar tidak dihitung lagi.</p>
@@ -1479,10 +1479,10 @@
         </template>
 
         <p x-show="anakBuah.length === 0" class="text-sm text-stone-400 italic">Belum ada anak buah.</p>
-      </section>
+      </section></template>
 
       <!-- ===== KEUNTUNGAN ===== -->
-      <section x-show="view === 'laba'" x-cloak class="space-y-6">
+      <template x-if="view === 'laba'"><section x-show="view === 'laba'" x-cloak class="space-y-6">
         <div class="card overflow-hidden">
           <div class="px-6 py-4 border-b border-slate-100"><h3 class="font-bold text-slate-900">Laba per bulan</h3></div>
           <table class="w-full">
@@ -1538,10 +1538,10 @@
             </table>
           </div>
         </div>
-      </section>
+      </section></template>
 
       <!-- ===== BUAT BON ===== -->
-      <section x-show="view === 'cetak'" x-cloak class="-mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
+      <template x-if="view === 'cetak'"><section x-show="view === 'cetak'" x-cloak class="-mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
 
         <div class="card p-6 space-y-4 lg:col-span-12 min-w-0">
           <div>
@@ -1648,7 +1648,7 @@
   </div>
 </div>
 </div>
-</section>
+</section></template>
 
     </main>
 <nav class="md:hidden fixed bottom-4 inset-x-4 z-40 mx-auto max-w-md">
