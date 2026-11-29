@@ -5750,7 +5750,7 @@ function app() {
           diluar: d.diluar ?? [], setoran: d.setoran ?? [], pembayaran: d.pembayaran ?? [], pembayaranP: d.pembayaranP ?? [],
           riwayat: d.riwayat ?? [], anakBuah: d.anakBuah ?? this.anakBuah,
           makanDays: d.makanDays ?? [], absenMakan: d.absenMakan ?? [], bayarMakan: d.bayarMakan ?? [],
-          makanMulai: d.makanMulai || ''
+          makanMulai: d.makanMulai || '', notaPecah: (d.notaPecah && typeof d.notaPecah === 'object') ? d.notaPecah : {}
         };
       } else if (Array.isArray(d.pengirimList) || Array.isArray(d.barangMasuk) || Array.isArray(d.transactions)) {
         hasil = {
@@ -5760,7 +5760,7 @@ function app() {
           trx: (d.transactions || []).map(t => ({ id: t.id || (uid() + Math.random()), hari: t.hari, pengirim: t.pengirim, barang: t.namaBarang, jenis: t.jenis || 'Lain', pengecer: t.pengecer || '', qty: t.qty, harga: Number(t.harga) || 0, total: Number(t.total) || 0, bayar: t.bayar === undefined ? '' : t.bayar, status: t.status || '', tanggal: t.tanggal || '' })),
           diluar: (d.langganan || []).map(x => ({ id: x.id || (uid() + Math.random()), hari: x.hari, nama: x.nama, items: x.items || [], bayar: x.bayar === undefined ? '' : x.bayar, status: x.status || '', tanggal: x.tanggal || '' })),
           setoran: d.setoran || [], pembayaran: [], riwayat: [], anakBuah: d.anakBuah || this.anakBuah,
-          makanDays: d.makanDays || [], absenMakan: d.absenMakan || [], bayarMakan: d.bayarMakan || [], makanMulai: d.makanMulai || ''
+          makanDays: d.makanDays || [], absenMakan: d.absenMakan || [], bayarMakan: d.bayarMakan || [], makanMulai: d.makanMulai || '', notaPecah: (d.notaPecah && typeof d.notaPecah === 'object') ? d.notaPecah : {}
         };
       } else throw new Error('Format cadangan tidak dikenali atau tidak memiliki bagian data utama.');
       this.validasiStateCloud(hasil);
