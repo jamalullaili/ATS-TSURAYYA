@@ -1071,6 +1071,7 @@
           </div>
         </div></template>
         <div x-show="notaTab === 'nota'" class="space-y-6">
+
         <div class="card p-4 bg-amber-50/70 border-amber-200 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2">
             <span class="text-xs uppercase tracking-wider font-bold text-amber-900">Tanggal Transaksi:</span>
@@ -1101,11 +1102,15 @@
                     <template x-for="(r, i) in rekapBarang(p)" :key="r.id">
                       <tr class="hover:bg-slate-50">
                         <td class="td text-center text-xs text-slate-500" x-text="i + 1"></td>
-                        <td class="td font-semibold" x-text="r.nama"></td>
-                        <td class="td" x-text="r.dus"></td>
-                        <td class="td" x-text="num(r.masuk)"></td>
+                        <td class="td font-semibold"><button x-show="r.primer" type="button" @click="bukaPecah(r, p)" class="text-left underline decoration-dotted underline-offset-2 hover:text-[#0b2f5b]" x-text="r.nama"></button></td>
+                        <td class="td" x-text="r.primer ? r.dus : ''"></td>
                         <td class="td">
-                          <input type="text" inputmode="decimal" :value="fmt(r.ref.modal)" @input="r.ref.modal = dg($event.target.value); $el.value = fmtInput($event.target.value)" class="inp w-20 !py-1">
+                          <input x-show="r.split" type="text" inputmode="decimal" :value="fmt(r.pc.qty)" @input="r.pc.qty = dg($event.target.value); $el.value = fmtInput($event.target.value)" class="inp w-20 !py-1">
+                          <span x-show="!r.split" x-text="num(r.masuk)"></span>
+                          <p x-show="r.split && r.primer && r.selisih !== 0" class="text-[11px] text-amber-700 mt-0.5">Selisih <span x-text="num(r.selisih)"></span> kg</p>
+                        </td>
+                        <td class="td">
+                          <input type="text" inputmode="decimal" :value="fmt(r.pc.modal)" @input="setModalNota(r, dg($event.target.value)); $el.value = fmtInput($event.target.value)" class="inp w-20 !py-1">
                         </td>
                         <td class="td whitespace-nowrap min-w-[8rem]" x-text="rp(r.modalTotal)"></td>
                         <td class="td font-semibold" x-text="rp(r.jual)"></td>
@@ -1125,6 +1130,31 @@
                   </tfoot>
                 </table>
               </div>
+
+              <!-- Pisah nota: inline di bawah tabel barang -->
+              <div x-show="pecahBarang && pecahP === p.id" class="mx-4 mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                  <p class="text-sm font-bold text-slate-900">Pisah nota · <span x-text="pecahBarang ? pecahBarang.nama : ''"></span> <span class="text-slate-500 font-normal" x-text="pecahBarang ? '(' + num(pecahBarang.masuk) + ' kg)' : ''"></span></p>
+                  <button type="button" @click="tutupPecah()" class="text-slate-400 text-lg leading-none px-1" aria-label="Tutup">×</button>
+                </div>
+                <template x-for="(pc, k) in pecahRows" :key="k">
+                  <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <span class="text-slate-600 w-14">Nota <span x-text="k + 1"></span></span>
+                    <input type="text" inputmode="decimal" x-model="pc.qty" class="inp w-20 !py-1" placeholder="kg">
+                    <span class="text-slate-500">kg ×</span>
+                    <input type="text" inputmode="decimal" :value="fmt(pc.modal)" @input="pc.modal = dg($event.target.value); $el.value = fmtInput($event.target.value)" class="inp w-24 !py-1" placeholder="modal/kg">
+                    <button type="button" x-show="pecahRows.length > 2" @click="pecahRows.splice(k, 1)" class="text-rose-600 font-semibold text-xs">Hapus</button>
+                  </div>
+                </template>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" @click="pecahRows.push({ qty: '', modal: '' })" class="btn btn-light !py-1.5 !px-3 !text-xs">+ Tambah nota</button>
+                  <button type="button" :disabled="!pecahValid(pecahBarang)" @click="simpanPecah(pecahBarang)" class="btn btn-navy !py-1.5 !px-3 !text-xs disabled:opacity-40">Simpan pecahan</button>
+                  <button type="button" @click="tutupPecah()" class="btn btn-light !py-1.5 !px-3 !text-xs">Batal</button>
+                  <button type="button" x-show="pecahBarang && notaPecah[pecahBarang.ref.id]" @click="gabungPecah(pecahBarang)" class="btn btn-light !py-1.5 !px-3 !text-xs text-rose-600">Gabung kembali</button>
+                </div>
+                <p x-show="pecahBarang && !pecahValid(pecahBarang)" class="text-xs text-amber-700">Total kg harus sama dengan <span x-text="pecahBarang ? num(pecahBarang.masuk) : ''"></span> kg, dan tiap nota minimal 1 kg.</p>
+              </div>
+
 
                                           <!-- nota: tagihan hari ini + bayar -->
             <div class="rounded-xl px-5 py-4 transition-colors" :class="tagihanBoxClass(p)">
@@ -2295,7 +2325,7 @@ function app() {
     showSearchDrop: false,
     searchModal: { open: false, nama: '', type: '' },
     days: [],
-    pengirim: [], barang: [], trx: [], diluar: [], setoran: [],
+    pengirim: [], barang: [], notaPecah: {}, trx: [], diluar: [], setoran: [],
     
     nota: { kepada: '', rows: [], baru: false },
     rekapPengirim: '',
@@ -2303,6 +2333,10 @@ function app() {
     notaTab: 'nota',
     rekapBulan: today().slice(0, 7),
     rekapBuka: {},
+    pecahId: null,
+    pecahBarang: null,
+    pecahP: null,
+    pecahRows: [],
     rekapUrut: 'baru',
     rekapSemuaTerbuka: false,
     rekapOrangBuka: {},
@@ -3154,13 +3188,17 @@ function app() {
       if (c && c.kind === 'D') this.alokasiNamaD(c.nama);
       else if (c) this.alokasiNama(c.nama);
     },
+    piecesOf(b) {
+      const pc = this.notaPecah && this.notaPecah[b.id];
+      return pc && Array.isArray(pc.pieces) && pc.pieces.length ? pc.pieces : [b];
+    },
     unitsPengirim(nama) {
       const k = (nama || '').trim().toLowerCase();
       const hariList = [...new Set(this.barang.filter(b => (b.pengirim || '').trim().toLowerCase() === k).map(b => b.hari))].sort();
       const units = [];
       hariList.forEach(h => {
         const total = this.barang.filter(b => b.hari === h && (b.pengirim || '').trim().toLowerCase() === k)
-          .reduce((s, b) => s + (Number(b.modal) || 0) * (parseFloat(b.qty) || 0), 0);
+          .reduce((s, b) => s + this.piecesOf(b).reduce((t, pc) => t + (Number(pc.modal) || 0) * (parseFloat(pc.qty) || 0), 0), 0);
         if (total > 0) units.push({ id: h, hari: h, total, barang: '' });
       });
       return units;
@@ -3709,18 +3747,22 @@ function app() {
     rekapSisa(u) { return Math.max(0, (u.total || 0) - (u.alloc || 0) - (u.potongan || 0)); },
     rekapBarangHari(nama, d) {
       const k = (nama || '').trim().toLowerCase();
-      return this.barang.filter(b => b.hari === d && (b.pengirim || '').trim().toLowerCase() === k).map(b => {
-        const qty = parseFloat(b.qty) || 0;
-        const harga = Number(b.modal) || 0;
-        return { nama: b.nama || '-', qty, harga, total: qty * harga };
+      const out = [];
+      this.barang.filter(b => b.hari === d && (b.pengirim || '').trim().toLowerCase() === k).forEach(b => {
+        this.piecesOf(b).forEach(pc => {
+          const qty = parseFloat(pc.qty) || 0;
+          const harga = Number(pc.modal) || 0;
+          out.push({ nama: b.nama || '-', qty, harga, total: qty * harga });
+        });
       });
+      return out;
     },
     kirimRekapWA() {
       const ddmmyy = t => { const x = String(t || ''); return x.length >= 10 ? x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + x.slice(2, 4) : x; };
       const names = this.rekapAktif ? [this.rekapAktif] : this.rekapNamaList().map(p => p.nama);
       const blok = [];
       names.forEach(nama => {
-        const belum = this.rekapBelumOf(nama);
+        const belum = this.rekapBelumOf(nama).slice().sort((x, y) => String(x.hari).localeCompare(String(y.hari)));
         if (!belum.length) return;
         const baris = ['*' + nama + '*', ''];
         belum.forEach(u => {
@@ -3831,13 +3873,55 @@ function app() {
       this.rekapAktif = buka ? p.nama : '';
     },
     rekapBarang(p) {
-      return this.dayBarang(p).map(b => {
+      const out = [];
+      this.dayBarang(p).forEach(b => {
         const trx = this.dayTrx(p, b);
-        const masuk = parseFloat(b.qty) || 0;
-        const terjual = trx.reduce((s, t) => s + (parseFloat(t.qty) || 0), 0);
-        const jual = trx.reduce((s, t) => s + (Number(t.total) || 0), 0);
-        return { id: b.id, ref: b, nama: b.nama, dus: b.dus, masuk, terjual, modalTotal: (Number(b.modal) || 0) * masuk, jual };
+        const terjualTot = trx.reduce((t, x) => t + (parseFloat(x.qty) || 0), 0);
+        const jualTot = trx.reduce((t, x) => t + (Number(x.total) || 0), 0);
+        const harga = terjualTot > 0 ? jualTot / terjualTot : 0;
+        const pcs = this.piecesOf(b);
+        const split = pcs[0] !== b;
+        const selisih = split ? pcs.reduce((t, pc) => t + (parseFloat(pc.qty) || 0), 0) - (parseFloat(b.qty) || 0) : 0;
+        let sisa = terjualTot;
+        const alok = pcs.map(pc => { const take = Math.min(sisa, parseFloat(pc.qty) || 0); sisa -= take; return take; });
+        if (sisa > 0 && alok.length) alok[alok.length - 1] += sisa;
+        pcs.forEach((pc, k) => {
+          const qty = parseFloat(pc.qty) || 0;
+          const terjual = terjualTot > 0 ? alok[k] : (k === 0 ? 0 : 0);
+          const jual = terjualTot > 0 ? alok[k] * harga : (k === 0 ? jualTot : 0);
+          out.push({ id: b.id + '|' + k, ref: b, pc, split, primer: k === 0, nama: b.nama, dus: '', masuk: qty, terjual, modalTotal: (Number(pc.modal) || 0) * qty, jual, selisih: Math.round(selisih * 1000) / 1000 });
+        });
       });
+      return out;
+    },
+    bukaPecah(r, p) {
+      if (this.pecahBarang && this.pecahBarang.id === r.id) { this.tutupPecah(); return; }
+      this.pecahId = r.id;
+      this.pecahBarang = r;
+      this.pecahP = p.id;
+      this.pecahRows = this.piecesOf(r.ref).map(pc => ({ qty: String(pc.qty ?? ''), modal: String(pc.modal ?? '') }));
+      while (this.pecahRows.length < 2) this.pecahRows.push({ qty: '', modal: String(r.ref.modal ?? '') });
+    },
+    tutupPecah() { this.pecahId = null; this.pecahBarang = null; this.pecahP = null; this.pecahRows = []; },
+    pecahValid(r) {
+      if (!r) return false;
+      const q = v => parseFloat(String(v).replace(',', '.')) || 0;
+      const tot = this.pecahRows.reduce((t, pc) => t + q(pc.qty), 0);
+      return this.pecahRows.length >= 2 && this.pecahRows.every(pc => q(pc.qty) > 0) && Math.abs(tot - (parseFloat(r.ref.qty) || 0)) < 0.001;
+    },
+    simpanPecah(r) {
+      if (!this.pecahValid(r)) return;
+      const q = v => parseFloat(String(v).replace(',', '.')) || 0;
+      const pieces = this.pecahRows.map(pc => ({ id: uid(), qty: q(pc.qty), modal: this.dg(pc.modal) }));
+      this.notaPecah = { ...this.notaPecah, [r.ref.id]: { pieces } };
+      this.tutupPecah();
+    },
+    setModalNota(r, val) {
+      if (r.split) { r.pc.modal = val; return; }
+      this.notaPecah = { ...this.notaPecah, [r.ref.id]: { pieces: [{ id: uid(), qty: parseFloat(r.ref.qty) || 0, modal: val }] } };
+    },
+    gabungPecah(r) {
+      const n = { ...this.notaPecah }; delete n[r.ref.id]; this.notaPecah = n; this.tutupPecah();
     },
     modalP(p) { return this.rekapBarang(p).reduce((s, r) => s + r.modalTotal, 0); },
     jualP(p) { return this.rekapBarang(p).reduce((s, r) => s + r.jual, 0); },
@@ -4650,6 +4734,7 @@ function app() {
             days: Array.isArray(s.days) ? [...new Set(s.days)] : [],
             pengirim: Array.isArray(s.pengirim) ? s.pengirim : [],
             barang: Array.isArray(s.barang) ? s.barang : [],
+            notaPecah: (s.notaPecah && typeof s.notaPecah === 'object') ? s.notaPecah : {},
             trx: Array.isArray(s.trx) ? s.trx : [],
             diluar: Array.isArray(s.diluar) ? s.diluar : [],
             setoran: Array.isArray(s.setoran) ? s.setoran : [],
@@ -4666,7 +4751,7 @@ function app() {
         this.siapSimpan = prevSimpan;
       }
     },
-    snapshotState() { return JSON.stringify({ days: this.days, currentDay: this.currentDay, pengirim: this.pengirim, barang: this.barang, trx: this.trx, diluar: this.diluar, setoran: this.setoran, pembayaran: this.pembayaran, pembayaranP: this.pembayaranP, riwayat: this.riwayat, anakBuah: this.anakBuah, makanDays: this.makanDays, absenMakan: this.absenMakan, bayarMakan: this.bayarMakan, makanMulai: this.makanMulai }); },
+    snapshotState() { return JSON.stringify({ days: this.days, currentDay: this.currentDay, pengirim: this.pengirim, barang: this.barang, notaPecah: this.notaPecah, trx: this.trx, diluar: this.diluar, setoran: this.setoran, pembayaran: this.pembayaran, pembayaranP: this.pembayaranP, riwayat: this.riwayat, anakBuah: this.anakBuah, makanDays: this.makanDays, absenMakan: this.absenMakan, bayarMakan: this.bayarMakan, makanMulai: this.makanMulai }); },
     detailErrorCloud(err) {
       const code = err && err.code ? String(err.code) : '';
       const msg = err && err.message ? String(err.message) : 'kesalahan tidak diketahui';
