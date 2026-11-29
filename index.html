@@ -939,8 +939,138 @@
         </div>
       </section>
 
-      <!-- ===== PENGIRIM: REKAP & SETORAN ===== -->
       <section x-show="view === 'nota' || view === 'setoran'" x-cloak class="space-y-6">
+        <!-- ===== PENGIRIM: REKAP & SETORAN ===== -->
+        <!-- Rekap bulanan per pengirim: per tanggal, bisa diklik untuk melihat barang dan total -->
+        <!-- Tab Nota / Rekap: kartu terpisah, ukurannya sama dengan tab di menu Bon -->
+        <div class="grid grid-cols-2 gap-2 sm:gap-3 no-print w-full">
+          <button type="button" @click="notaTab = 'nota'"
+            :class="notaTab === 'nota' ? 'bg-stone-900 text-white shadow-md border-stone-900' : 'bg-white/75 text-slate-600 border-slate-200 hover:bg-slate-50'"
+            class="w-full min-w-0 rounded-2xl border px-3 py-3.5 sm:py-4 text-center font-semibold transition flex flex-col items-center justify-center gap-1.5">
+            <span class="inline-flex items-center gap-2 text-sm sm:text-base"><i class="ph-fill ph-file-text text-base"></i>Nota</span>
+            <span class="text-xs opacity-75">Nota per tanggal</span>
+          </button>
+          <button type="button" @click="notaTab = 'rekap'"
+            :class="notaTab === 'rekap' ? 'bg-stone-900 text-white shadow-md border-stone-900' : 'bg-white/75 text-slate-600 border-slate-200 hover:bg-slate-50'"
+            class="w-full min-w-0 rounded-2xl border px-3 py-3.5 sm:py-4 text-center font-semibold transition flex flex-col items-center justify-center gap-1.5">
+            <span class="inline-flex items-center gap-2 text-sm sm:text-base"><i class="ph-fill ph-chart-bar text-base"></i>Rekap</span>
+            <span class="text-xs opacity-75">Rekap bulanan</span>
+          </button>
+        </div>
+        <div x-show="notaTab === 'rekap'" x-cloak class="space-y-4">
+          <div class="card p-6 flex flex-col">
+            <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold" x-text="rekapAktif ? 'Belum dibayar · ' + rekapAktif : 'Belum dibayar · Pengirim & Centengan'"></p>
+            <div class="flex items-center justify-between gap-3 mt-1">
+              <p class="text-3xl font-extrabold text-rose-700" x-text="rp(rekapHitungBelum().total)"></p>
+              <button type="button" @click="kirimRekapWA()" aria-label="Kirim WhatsApp" class="no-print w-11 h-11 shrink-0 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow"><i class="ph-fill ph-whatsapp-logo text-2xl" aria-hidden="true"></i></button>
+            </div>
+            <p class="text-xs text-slate-500 mt-1" x-text="rekapHitungBelum().orang + ' nama · ' + rekapHitungBelum().tgl + ' tanggal belum lunas'"></p>
+          </div>
+
+
+          <div class="flex w-full items-center gap-1.5 no-print">
+            <div class="inline-flex flex-1 min-w-0 h-9 rounded-xl border border-slate-200 bg-white p-0.5">
+              <button type="button" @click="rekapJenis = 'Pengirim'; rekapAktif = ''" :class="rekapJenis === 'Pengirim' ? 'bg-stone-900 text-white' : 'text-slate-600'" class="h-full flex-1 px-3 rounded-lg text-sm font-semibold whitespace-nowrap">Pengirim</button>
+              <button type="button" @click="rekapJenis = 'Centengan'; rekapAktif = ''" :class="rekapJenis === 'Centengan' ? 'bg-stone-900 text-white' : 'text-slate-600'" class="h-full flex-1 px-3 rounded-lg text-sm font-semibold whitespace-nowrap">Centengan</button>
+            </div>
+            <button type="button" @click="rekapUrut = rekapUrut === 'lama' ? 'baru' : 'lama'" class="btn btn-light !p-0 !w-9 !h-9 shrink-0 !rounded-xl" :aria-label="rekapUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'" :title="rekapUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'"><i :class="rekapUrut === 'lama' ? 'ph-fill ph-caret-double-down' : 'ph-fill ph-caret-double-up'" class="text-lg" aria-hidden="true"></i></button>
+            <button type="button" @click="rekapSemuaToggle()" class="btn btn-light !p-0 !w-9 !h-9 shrink-0 !rounded-xl" :aria-label="rekapSemuaTerbuka ? 'Tutup semua' : 'Buka semua'" :title="rekapSemuaTerbuka ? 'Tutup semua' : 'Buka semua'"><i :class="rekapSemuaTerbuka ? 'ph-fill ph-arrows-in-simple' : 'ph-fill ph-arrows-out-simple'" class="text-lg" aria-hidden="true"></i></button>
+            <div class="relative h-9 w-24 shrink-0 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700">
+              <span x-text="rekapBulan ? rekapBulan.slice(5, 7) + '/' + rekapBulan.slice(2, 4) : '--/--'"></span>
+              <input type="month" x-model="rekapBulan" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Pilih bulan">
+            </div>
+          </div>
+
+          <!-- Pengirim: nama di atas (3 per baris), tanggal muncul di bawah saat nama diklik -->
+          <div x-show="rekapJenis === 'Pengirim'" class="space-y-2">
+            <div class="grid grid-cols-3 gap-2">
+              <template x-for="p in rekapNamaList()" :key="p.key">
+                <button type="button" @click="rekapPilih(p.nama)" :class="rekapAktif === p.nama ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-slate-700 border-slate-200'" class="rounded-xl border px-1.5 py-2 text-sm font-semibold truncate transition" x-text="p.nama"></button>
+              </template>
+            </div>
+            <p x-show="rekapNamaList().length === 0" class="card p-6 text-center text-slate-400 italic text-sm">Belum ada nama pengirim.</p>
+            <p x-show="rekapNamaList().length > 0 && !rekapAktif" class="text-sm text-slate-500 italic text-center">Ketuk nama untuk melihat tanggal dan barangnya.</p>
+            <p x-show="rekapAktif && rekapUnitsOf(rekapAktif).length === 0" class="card p-6 text-center text-slate-400 italic text-sm">Tidak ada catatan untuk nama ini di bulan ini.</p>
+
+            <template x-for="u in rekapUnits()" :key="u.hari">
+              <div class="card overflow-hidden">
+                <button type="button" @click="rekapTglBuka[u.hari] = !rekapTglBuka[u.hari]" class="w-full flex items-center justify-between gap-3 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left transition">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-slate-500 text-xs transition-transform duration-200 inline-block" :class="rekapTglBuka[u.hari] ? 'rotate-90' : ''">▶</span>
+                    <div class="min-w-0">
+                      <p class="font-bold text-slate-900 text-sm" x-text="tgl(u.hari)"></p>
+                      <p class="text-xs" :class="u.lunas ? 'text-emerald-700' : (u.alloc > 0 ? 'text-amber-700' : 'text-rose-700')" x-text="u.lunas ? 'Lunas' : (u.alloc > 0 ? 'Sebagian' : 'Belum dibayar')"></p>
+                    </div>
+                  </div>
+                  <p class="font-extrabold text-base text-slate-900 shrink-0" x-text="rp(u.total)"></p>
+                </button>
+                <div x-show="rekapTglBuka[u.hari]" x-cloak class="border-t border-slate-200">
+                  <template x-for="b in u.items" :key="b.nama + '|' + b.harga + '|' + b.qty">
+                    <div class="px-4 py-2 flex justify-between gap-3 text-xs text-slate-600 border-b border-slate-100">
+                      <span class="text-slate-700" x-text="b.nama + ' (' + num(b.qty) + ' × ' + rp(b.harga) + ')'"></span>
+                      <span class="font-semibold text-slate-900 whitespace-nowrap" x-text="rp(b.total)"></span>
+                    </div>
+                  </template>
+                  <div x-show="u.bayar.length" class="px-4 py-2 border-t border-slate-100 space-y-0.5">
+                    <template x-for="(y, k) in u.bayar" :key="k">
+                      <div class="flex justify-between text-xs text-emerald-700"><span x-text="'Bayar ' + tgl(y.tgl) + (y.jenis === 'TU' ? ' (TU)' : '')"></span><span class="font-semibold whitespace-nowrap" x-text="rp(y.jumlah)"></span></div>
+                    </template>
+                  </div>
+                  <div x-show="!u.lunas" class="px-4 py-2 bg-slate-50/70 text-xs space-y-0.5">
+                    <div class="flex justify-between"><span class="text-slate-600">Dibayar</span><span x-text="rp(u.alloc || 0)"></span></div>
+                    <div class="flex justify-between font-bold text-rose-700"><span>Sisa</span><span x-text="rp(rekapSisa(u))"></span></div>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <!-- Centengan: daftar per tanggal, tiap tanggal berisi nama, barang, dan pembayaran -->
+          <div x-show="rekapJenis === 'Centengan'" class="space-y-2">
+            <p x-show="rekapCentenganTanggal().length === 0" class="card p-6 text-center text-slate-400 italic text-sm">Tidak ada catatan centengan pada bulan ini.</p>
+            <template x-for="g in rekapCentenganTanggal()" :key="g.hari">
+              <div class="card overflow-hidden">
+                <button type="button" @click="rekapTglBuka[g.hari] = !rekapTglBuka[g.hari]" class="w-full flex items-center justify-between gap-3 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left transition">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-slate-500 text-xs transition-transform duration-200 inline-block" :class="rekapTglBuka[g.hari] ? 'rotate-90' : ''">▶</span>
+                    <div class="min-w-0">
+                      <p class="font-bold text-slate-900 text-sm" x-text="tgl(g.hari)"></p>
+                      <p class="text-xs text-slate-500" x-text="g.entries.length + ' nama'"></p>
+                    </div>
+                  </div>
+                  <p class="font-extrabold text-base shrink-0" :class="g.sisa > 0 ? 'text-rose-700' : 'text-emerald-700'" x-text="rp(g.total)"></p>
+                </button>
+                <div x-show="rekapTglBuka[g.hari]" x-cloak class="border-t border-slate-200 divide-y divide-slate-100">
+                  <template x-for="e in g.entries" :key="e.nama + '|' + g.hari">
+                    <div class="px-4 py-2">
+                      <div class="flex justify-between gap-3 text-sm">
+                        <span class="font-bold text-slate-900" x-text="e.nama"></span>
+                        <span class="font-bold text-slate-900 whitespace-nowrap" x-text="rp(e.u.total)"></span>
+                      </div>
+                      <template x-for="b in e.u.items" :key="b.nama + '|' + b.harga + '|' + b.qty">
+                        <div class="flex justify-between gap-3 text-xs text-slate-600 mt-0.5">
+                          <span x-text="b.nama + ' (' + num(b.qty) + ' × ' + rp(b.harga) + ')'"></span>
+                          <span class="whitespace-nowrap" x-text="rp(b.total)"></span>
+                        </div>
+                      </template>
+                      <template x-for="(y, k) in e.u.bayar" :key="k">
+                        <div class="flex justify-between gap-3 text-xs text-emerald-700 mt-0.5">
+                          <span x-text="'Bayar ' + tgl(y.tgl) + (y.jenis === 'TU' ? ' (TU)' : '')"></span>
+                          <span class="font-semibold whitespace-nowrap" x-text="rp(y.jumlah)"></span>
+                        </div>
+                      </template>
+                      <div class="flex justify-between gap-3 text-xs font-bold mt-0.5" :class="rekapSisa(e.u) > 0 ? 'text-rose-700' : 'text-emerald-700'">
+                        <span x-text="rekapSisa(e.u) > 0 ? 'Sisa' : 'Lunas'"></span>
+                        <span x-show="rekapSisa(e.u) > 0" class="whitespace-nowrap" x-text="rp(rekapSisa(e.u))"></span>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+        <div x-show="notaTab === 'nota'" class="space-y-6">
         <div class="card p-4 bg-amber-50/70 border-amber-200 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2">
             <span class="text-xs uppercase tracking-wider font-bold text-amber-900">Tanggal Transaksi:</span>
@@ -1016,6 +1146,7 @@
           </div>
         </template>
         <div x-show="dayPengirim().length === 0" class="card p-10 text-center text-slate-400">Belum ada pengirim di tanggal ini. Tambahkan dari halaman Penjualan.</div>
+      </div>
       </section>
 
       <!-- ===== BELUM BAYAR (TAGIHAN & DILUAR) ===== -->
@@ -2167,6 +2298,16 @@ function app() {
     pengirim: [], barang: [], trx: [], diluar: [], setoran: [],
     
     nota: { kepada: '', rows: [], baru: false },
+    rekapPengirim: '',
+    rekapJenis: 'Pengirim',
+    notaTab: 'nota',
+    rekapBulan: today().slice(0, 7),
+    rekapBuka: {},
+    rekapUrut: 'baru',
+    rekapSemuaTerbuka: false,
+    rekapOrangBuka: {},
+    rekapTglBuka: {},
+    rekapAktif: '',
     usaha: USAHA,
     modal: { open: false, type: '', title: '', f: {}, id: null, parent: null },
     confirmBox: { open: false, msg: '', fn: null },
@@ -3554,6 +3695,141 @@ function app() {
       return (u.alloc > 0 && sisa > 0) ? 'Sisa ' + this.rp(sisa) : '';
     },
 
+    daftarNamaPengirim() { return [...new Set(this.pengirim.filter(p => (p.jenis || 'Pengirim') === this.rekapJenis).map(p => (p.nama || '').trim()).filter(Boolean))].sort(); },
+    rekapBelum() { return this.rekapUnits().filter(u => !u.lunas && this.rekapSisa(u) > 0); },
+    rekapUnitsOf(nama) {
+      try {
+        if (!nama || !this.rekapBulan) return [];
+        const h = this.hitungPengirim(nama) || {};
+        const bulanSebelum = (() => { const [y, m] = this.rekapBulan.split('-').map(Number); const d = new Date(y, m - 2, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })();
+        return (h.units || []).filter(u => { const hr = String(u.hari || ''); return hr.startsWith(this.rekapBulan) || hr.startsWith(bulanSebelum); }).map(u => ({ ...u, items: this.rekapBarangHari(nama, u.hari), bayar: (h.rows || []).filter(r => r.hari === u.hari && (Number(r.jumlah) || 0) > 0).map(r => ({ tgl: r.tanggal, jumlah: Number(r.jumlah) || 0, jenis: r.jenis })) })).sort((x, y) => (this.rekapUrut === 'lama' ? 1 : -1) * String(x.hari).localeCompare(String(y.hari)));
+      } catch (e) { console.error('Rekap pengirim:', e); return []; }
+    },
+    rekapUnits() { return this.rekapUnitsOf(this.rekapAktif); },
+    rekapSisa(u) { return Math.max(0, (u.total || 0) - (u.alloc || 0) - (u.potongan || 0)); },
+    rekapBarangHari(nama, d) {
+      const k = (nama || '').trim().toLowerCase();
+      return this.barang.filter(b => b.hari === d && (b.pengirim || '').trim().toLowerCase() === k).map(b => {
+        const qty = parseFloat(b.qty) || 0;
+        const harga = Number(b.modal) || 0;
+        return { nama: b.nama || '-', qty, harga, total: qty * harga };
+      });
+    },
+    kirimRekapWA() {
+      const ddmmyy = t => { const x = String(t || ''); return x.length >= 10 ? x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + x.slice(2, 4) : x; };
+      const names = this.rekapAktif ? [this.rekapAktif] : this.rekapNamaList().map(p => p.nama);
+      const blok = [];
+      names.forEach(nama => {
+        const belum = this.rekapBelumOf(nama);
+        if (!belum.length) return;
+        const baris = ['*' + nama + '*', ''];
+        belum.forEach(u => {
+          baris.push(ddmmyy(u.hari));
+          this.rekapBarangHari(nama, u.hari).forEach(b => baris.push(b.nama + ' ' + this.num(b.qty) + ' × ' + this.num(b.harga) + ' = ' + this.num(b.total)));
+          baris.push(' '.repeat(21) + '= ' + this.num(u.total), '');
+        });
+        const ku = [];
+        belum.forEach(u => (u.bayar || []).filter(y => y.jenis === 'TU').forEach(y => ku.push(ddmmyy(y.tgl) + '    KU.    ' + this.num(y.jumlah))));
+        if (ku.length) baris.push(...ku, '');
+        while (baris.length && baris[baris.length - 1] === '') baris.pop();
+        blok.push(baris.join('\n'));
+      });
+      if (!blok.length) {
+        window.open('https://wa.me/?text=' + encodeURIComponent('Tidak ada tagihan yang belum lunas.'), '_blank');
+        return;
+      }
+      window.open('https://wa.me/?text=' + encodeURIComponent(blok.join('\n-----\n')), '_blank');
+    },
+    rekapBelumOf(nama) { return this.rekapUnitsOf(nama).filter(u => !u.lunas && this.rekapSisa(u) > 0); },
+    rekapListPengirim() {
+      const names = [...new Set(this.pengirim.filter(p => (p.jenis || 'Pengirim') === this.rekapJenis).map(p => (p.nama || '').trim()).filter(Boolean))];
+      const urut = this.rekapUrut === 'lama' ? 1 : -1;
+      return names.map(nama => {
+        const units = this.rekapUnitsOf(nama);
+        return {
+          key: nama.toLowerCase(), nama, units,
+          total: units.reduce((t, u) => t + (u.total || 0), 0),
+          sisa: units.reduce((t, u) => t + this.rekapSisa(u), 0),
+          kunci: units.length ? (urut === 1 ? units[0].hari : units[units.length - 1].hari) : ''
+        };
+      }).filter(p => p.units.length)
+        .sort((x, y) => urut * String(x.kunci).localeCompare(String(y.kunci)) || x.nama.localeCompare(y.nama));
+    },
+    rekapToggle(p) {
+      this.rekapOrangBuka[p.key] = !this.rekapOrangBuka[p.key];
+      if (this.rekapOrangBuka[p.key]) this.rekapAktif = p.nama;
+    },
+    rekapNamaList() {
+      const info = {};
+      (this.pengirim || []).forEach(p => {
+        const k = (p.nama || '').trim().toLowerCase();
+        if (!k) return;
+        if (!info[k]) info[k] = { nama: (p.nama || '').trim(), jenis: 'Pengirim' };
+        if (p.jenis === 'Centengan') info[k].jenis = 'Centengan';
+      });
+      (this.barang || []).forEach(b => {
+        const k = (b.pengirim || '').trim().toLowerCase();
+        if (k && !info[k]) info[k] = { nama: (b.pengirim || '').trim(), jenis: 'Pengirim' };
+      });
+      const arah = this.rekapUrut === 'lama' ? 1 : -1;
+      return Object.keys(info)
+        .filter(k => info[k].jenis === this.rekapJenis)
+        .map(k => {
+          const nama = info[k].nama;
+          let units = [];
+          try { units = this.rekapUnitsOf(nama); } catch (e) { units = []; }
+          const kunci = units.length ? (this.rekapUrut === 'lama' ? units[0].hari : units[units.length - 1].hari) : '';
+          return {
+            key: k, nama, units, kunci,
+            total: units.reduce((t, u) => t + (u.total || 0), 0),
+            sisa: units.reduce((t, u) => t + this.rekapSisa(u), 0)
+          };
+        })
+        .sort((x, y) => {
+          if (!x.kunci && !y.kunci) return x.nama.localeCompare(y.nama);
+          if (!x.kunci) return 1;
+          if (!y.kunci) return -1;
+          return arah * String(x.kunci).localeCompare(String(y.kunci)) || x.nama.localeCompare(y.nama);
+        });
+    },
+    rekapPilih(nama) { this.rekapAktif = this.rekapAktif === nama ? '' : nama; this.rekapTglBuka = {}; this.rekapSemuaTerbuka = false; },
+    rekapHitungBelum() {
+      const names = this.rekapAktif ? [this.rekapAktif] : this.rekapNamaList().map(p => p.nama);
+      let total = 0, tgl = 0, orang = 0;
+      names.forEach(n => {
+        const b = this.rekapBelumOf(n);
+        if (b.length) { orang++; tgl += b.length; total += b.reduce((t, u) => t + this.rekapSisa(u), 0); }
+      });
+      return { total, tgl, orang };
+    },
+    rekapSemuaToggle() {
+      this.rekapSemuaTerbuka = !this.rekapSemuaTerbuka;
+      if (this.rekapJenis === 'Centengan') {
+        const st = {};
+        this.rekapCentenganTanggal().forEach(g => { st[g.hari] = this.rekapSemuaTerbuka; });
+        this.rekapTglBuka = st;
+      } else {
+        const st = {};
+        this.rekapUnits().forEach(u => { st[u.hari] = this.rekapSemuaTerbuka; });
+        this.rekapTglBuka = st;
+      }
+    },
+    rekapCentenganTanggal() {
+      const map = {};
+      this.rekapNamaList().forEach(p => p.units.forEach(u => {
+        if (!map[u.hari]) map[u.hari] = { hari: u.hari, entries: [], total: 0, sisa: 0 };
+        map[u.hari].entries.push({ nama: p.nama, u });
+        map[u.hari].total += u.total || 0;
+        map[u.hari].sisa += this.rekapSisa(u);
+      }));
+      const arah = this.rekapUrut === 'lama' ? 1 : -1;
+      return Object.values(map).sort((x, y) => arah * String(x.hari).localeCompare(String(y.hari)));
+    },
+    rekapToggleCent(p) {
+      const buka = !this.rekapOrangBuka[p.key];
+      this.rekapOrangBuka[p.key] = buka;
+      this.rekapAktif = buka ? p.nama : '';
+    },
     rekapBarang(p) {
       return this.dayBarang(p).map(b => {
         const trx = this.dayTrx(p, b);
@@ -3609,16 +3885,33 @@ function app() {
       const lunas = this.semuaLunas(list);
       return { lunas, bayar, laba: (lunas ? bayar : jual) - (jual - qtyHarga), real: bayar - (jual - qtyHarga), potensi: qtyHarga };
     },
+    // Uang makan dibagi per hari: tiap hari hadir dalam periode pemberian dikurangi jumlah per hari.
+    makanHarianMap(m) {
+      const map = {};
+      this.bayarMakan.forEach(b => {
+        if (!b.tanggal) return;
+        const info = this.periodeBayar(b);
+        if (!info.hari) return;
+        this.periodeHariBayar(b).forEach(d => {
+          if (!d.startsWith(m) || d > today()) return;
+          if (this.absenHari(d, b.anakId)) return;
+          map[d] = (map[d] || 0) + info.perHari;
+        });
+      });
+      return map;
+    },
     hariDetail(m) {
       // Menu Keuntungan hanya menampilkan catatan sampai dengan hari ini.
-      return this.days.filter(d => d <= today() && d.startsWith(m)).sort().map(d => {
+      const makanMap = this.makanHarianMap(m);
+      const semuaHari = [...new Set([...this.days.filter(d => d <= today() && d.startsWith(m)), ...Object.keys(makanMap)])].sort();
+      return semuaHari.map(d => {
         const t = this.trx.filter(x => x.hari === d);
         const jual = t.reduce((s, x) => s + (Number(x.total) || 0), 0);
         const bayar = t.reduce((s, x) => s + (this.hasBayar(x) ? Number(x.bayar) : 0), 0);
         const modal = this.barang.filter(b => b.hari === d).reduce((s, b) => s + (Number(b.modal) || 0) * (parseFloat(b.qty) || 0), 0);
         const ongkos = this.pengirim.filter(p => p.hari === d && p.jenis !== 'Centengan').reduce((s, p) => s + (Number(p.ongkos) || 0), 0);
         const kurang = t.reduce((s, x) => s + this.sisaT(x), 0);
-        const makan = this.bayarMakan.filter(b => b.tanggal === d).reduce((s, b) => s + (Number(b.jumlah) || 0), 0);
+        const makan = makanMap[d] || 0;
         const lunas = this.semuaLunas(t); const basis = lunas ? bayar : jual; return { hari: d, jual, bayar, kurang, modal, ongkos, makan, untung: basis - modal - ongkos - makan };
       });
     },
@@ -3628,8 +3921,7 @@ function app() {
       const makanSampaiHariIni = this.bayarMakan.filter(b => b.tanggal && b.tanggal <= today());
       const ms = [...new Set([...daysSampaiHariIni, ...makanSampaiHariIni.map(b => b.tanggal)].map(d => d.slice(0, 7)))].sort();
       return ms.map(m => {
-        const luarHari = makanSampaiHariIni.filter(b => b.tanggal.startsWith(m) && !daysSampaiHariIni.includes(b.tanggal)).reduce((s, b) => s + (Number(b.jumlah) || 0), 0);
-        return { bulan: m, hari: daysSampaiHariIni.filter(d => d.startsWith(m)).length, untung: this.hariDetail(m).reduce((s, h) => s + h.untung, 0) - luarHari };
+        return { bulan: m, hari: daysSampaiHariIni.filter(d => d.startsWith(m)).length, untung: this.hariDetail(m).reduce((s, h) => s + h.untung, 0) };
       });
     },
     bulanAktif() { const l = this.bulanList(); if (this.pickMonth && l.some(b => b.bulan === this.pickMonth)) return this.pickMonth; return l.length ? l[l.length - 1].bulan : ''; },
