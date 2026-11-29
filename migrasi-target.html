@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Isi target pembayaran</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; color: #1c1917; }
+  input, button { font-size: 16px; padding: 10px; margin: 6px 0; width: 100%; box-sizing: border-box; border-radius: 8px; border: 1px solid #d6d3d1; }
+  button { background: #1c1917; color: #fff; border: 0; }
+  button:disabled { opacity: .4; }
+  pre { white-space: pre-wrap; background: #f5f5f4; padding: 10px; border-radius: 8px; font-size: 13px; }
+</style>
+</head>
+<body>
+<h2>Isi target pembayaran</h2>
+
+<div id="login">
+  <input id="email" type="email" value="jamalullaily@gmail.com">
+  <input id="pass" type="password" placeholder="Password">
+  <button id="btnLogin">Masuk</button>
+</div>
+
+<div id="app" style="display:none">
+  <input id="file" type="file" accept=".json,application/json">
+  <button id="btnMulai" disabled>Isi target pembayaran</button>
+  <pre id="log"></pre>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="supabase-data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const log = t => { $('log').textContent += t + '\n'; };
+let fileJson = null;
+
+(async () => { if (await sudahLogin()) { $('login').style.display = 'none'; $('app').style.display = 'block'; } })();
+
+$('btnLogin').onclick = async () => {
+  try {
+    await loginEmail($('email').value.trim(), $('pass').value);
+    $('login').style.display = 'none';
+    $('app').style.display = 'block';
+  } catch (e) { alert('Login gagal: ' + e.message); }
+};
+
+$('file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    fileJson = JSON.parse(r.result);
+    $('btnMulai').disabled = false;
+    log('File terbaca.');
+  };
+  r.readAsText(f);
+};
+
+$('btnMulai').onclick = async () => {
+  $('btnMulai').disabled = true;
+  try {
+    const [{ data: trx, error: e1 }, { data: dil, error: e2 }, { data: pay, error: e3 }] = await Promise.all([
+      sbClient.from('transaksi_pengecer').select('id, id_lama'),
+      sbClient.from('diluar').select('id, id_lama'),
+      sbClient.from('pembayaran').select('id, id_lama, kind')
+    ]);
+    if (e1 || e2 || e3) throw new Error(JSON.stringify(e1 || e2 || e3));
+
+    const trxU = new Map(trx.map(r => [String(r.id_lama), r.id]));
+    const dilU = new Map(dil.map(r => [String(r.id_lama), r.id]));
+    const payU = new Map(pay.map(r => [String(r.id_lama), r.id]));
+
+    let ok = 0, kosong = 0, tidakKetemu = 0, pembayaranHilang = 0;
+    const jobs = [];
+    for (const p of fileJson.pembayaran) {
+      if (p.kind === 'S') continue;
+      const pid = payU.get(String(p.id));
+      if (!pid) { pembayaranHilang++; continue; }
+      const peta = p.kind === 'D' ? dilU : trxU;
+      const uuids = [];
+      for (const tid of p.targetIds || []) {
+        const u = peta.get(String(tid));
+        if (u) uuids.push(u); else tidakKetemu++;
+      }
+      if (!uuids.length) { kosong++; continue; }
+      jobs.push({ pid, uuids });
+    }
+
+    log('Menulis ' + jobs.length + ' pembayaran...');
+    for (const j of jobs) {
+      const { error } = await sbClient.from('pembayaran').update({ target_ids: j.uuids }).eq('id', j.pid);
+      if (error) throw new Error('update: ' + JSON.stringify(error));
+      ok++;
+    }
+
+    const { data: cek, error: e4 } = await sbClient.from('pembayaran').select('target_ids');
+    if (e4) throw new Error(JSON.stringify(e4));
+    const terisi = cek.filter(r => (r.target_ids || []).length > 0).length;
+    log('\nPembayaran yang diisi: ' + ok);
+    log('Pembayaran dengan target di Supabase: ' + terisi);
+    log('Target yang tidak ketemu: ' + tidakKetemu);
+    log('Pembayaran tanpa target: ' + kosong);
+    log('Pembayaran tidak ketemu di Supabase: ' + pembayaranHilang);
+    log('\nSelesai. Jangan jalankan lagi. Kirim isi halaman ini ke saya.');
+  } catch (e) {
+    log('✗ GAGAL: ' + e.message);
+    $('btnMulai').disabled = false;
+  }
+};
+</script>
+</body>
+</html>
