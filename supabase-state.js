@@ -69,7 +69,7 @@ function bentukState(d) {
       const p = pById.get(r.pengirim_id);
       return {
         id: Number(r.id_lama), supplier: p ? p.nama : '', tgl: r.tanggal, jumlah: num(r.jumlah),
-        metode: r.metode, ket: r.metode === 'Tf' ? 'TF' : 'Cash', niat: r.niat, potongan: false, targetIds: [r.hari]
+        metode: r.metode, ket: r.metode === 'Tf' ? 'TF' : 'Cash', niat: r.niat, potongan: false, targetIds: (r.tanggal_tagihan && r.tanggal_tagihan.length) ? r.tanggal_tagihan : [r.hari]
       };
     }),
 

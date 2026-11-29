@@ -3,7 +3,7 @@
 // Hapus dilakukan sebagai hapus lunak (dihapus = true), kecuali rincian pembayaran yang dihapus langsung.
 
 const SUPA = { uuid: {}, base: {}, aktif: {}, rinc: new Map(), berjalan: false, antrean: false };
-const TABEL_TULIS = ['pengirim', 'barang_masuk', 'transaksi_pengecer', 'diluar', 'pembayaran'];
+const TABEL_TULIS = ['pengirim', 'barang_masuk', 'transaksi_pengecer', 'diluar', 'pembayaran', 'setoran_pengirim'];
 
 const kunciSupa = (...a) => a.map(x => String(x ?? '').trim().toLowerCase()).join('|');
 const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(s || ''));
@@ -42,12 +42,14 @@ function uuidSupa(t, idApp) {
 
 // Ubah data aplikasi menjadi baris Supabase (hanya field dasar, bukan hasil hitungan).
 function pemetaanSupabase(app) {
-  const rows = { pengirim: [], barang_masuk: [], transaksi_pengecer: [], diluar: [], pembayaran: [], rincian: new Map() };
+  const rows = { pengirim: [], barang_masuk: [], transaksi_pengecer: [], diluar: [], pembayaran: [], setoran_pengirim: [], rincian: new Map() };
 
   const pengirimByKey = new Map();
+  const pengirimByNama = new Map();
   for (const p of app.pengirim) {
     const id = uuidSupa('pengirim', p.id);
     pengirimByKey.set(kunciSupa(p.hari, p.nama), id);
+    pengirimByNama.set(kunciSupa(p.nama), id);
     rows.pengirim.push({
       id, id_lama: String(p.id), hari: p.hari, nama: String(p.nama).trim(),
       jenis: p.jenis === 'Centengan' ? 'Centengan' : 'Pengirim',
@@ -84,6 +86,18 @@ function pemetaanSupabase(app) {
       id: uuidSupa('diluar', x.id), id_lama: String(x.id), hari: x.hari, nama: String(x.nama || '').trim(),
       mode: x.mode === 'nominal' ? 'nominal' : 'rincian', nominal: Number(x.nominal) || 0,
       items: x.items || [], dihapus: false
+    });
+  }
+
+  for (const s of app.pembayaranP) {
+    const pid = pengirimByNama.get(kunciSupa(s.supplier));
+    if (!pid) continue;
+    const tt = (s.targetIds || []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(String(x)));
+    rows.setoran_pengirim.push({
+      id: uuidSupa('setoran_pengirim', s.id), id_lama: String(s.id), pengirim_id: pid,
+      hari: tt[0] || s.tgl, tanggal: s.tgl, jumlah: Number(s.jumlah) || 0,
+      metode: s.metode === 'Tf' ? 'Tf' : 'Cash', niat: s.niat === 'Lunas' ? 'Lunas' : 'TU',
+      tanggal_tagihan: tt.length ? tt : [s.tgl], dihapus: false
     });
   }
 
