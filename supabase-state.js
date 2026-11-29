@@ -73,7 +73,17 @@ function bentukState(d) {
       };
     }),
 
-    pecahan: d.pecahan_nota.map(r => ({ barang_masuk_id: r.barang_masuk_id, urutan: r.urutan, qty: num(r.qty), modal: num(r.modal) })),
+    notaPecah: (() => {
+      const out = {};
+      for (const r of [...d.pecahan_nota].sort((a, b) => a.urutan - b.urutan)) {
+        const b = bById.get(r.barang_masuk_id);
+        if (!b) continue;
+        const k = String(b.id_lama);
+        if (!out[k]) out[k] = { pieces: [] };
+        out[k].pieces.push({ id: r.urutan, qty: num(r.qty), modal: num(r.modal) });
+      }
+      return out;
+    })(),
 
     riwayat: d.riwayat.map(r => ({
       id: oldId(r),
