@@ -38,6 +38,7 @@ const $ = id => document.getElementById(id);
 const log = t => { $('log').textContent += t + '\n'; };
 const rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const num = v => Number(String(v ?? 0).replace(',', '.')) || 0;
+const errTxt = e => [e && e.code, e && e.message, e && e.details, e && e.hint, e && e.status].filter(Boolean).join(' | ') || JSON.stringify(e);
 const key = (...a) => a.map(x => String(x ?? '').trim().toLowerCase()).join('|');
 const BULAN = { Jan:1, Feb:2, Mar:3, Apr:4, Mei:5, Jun:6, Jul:7, Agu:8, Sep:9, Okt:10, Nov:11, Des:12 };
 
@@ -85,17 +86,19 @@ async function ins(table, rows) {
   if (!rows.length) return 0;
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await sb.from(table).insert(rows.slice(i, i + 500));
-    if (error) throw new Error(table + ': ' + error.message);
+    if (error) throw new Error(table + ': ' + errTxt(error));
   }
   return rows.length;
 }
 
 // ===== MIGRASI =====
 async function migrasi(d) {
+  const { data: sess } = await sb.auth.getSession();
+  log('Login sebagai: ' + (sess.session ? sess.session.user.email : 'TIDAK ADA SESI (login ulang)'));
   const tabel = ['pengirim','barang_masuk','transaksi_pengecer','diluar','pembayaran','pembayaran_rincian','setoran_pengirim','pecahan_nota','uang_makan_anak','uang_makan_bayar','uang_makan_absen','riwayat'];
   for (const t of tabel) {
     const { count, error } = await sb.from(t).select('*', { count: 'exact', head: true });
-    if (error) throw new Error(t + ': ' + error.message);
+    if (error) throw new Error(t + ': ' + errTxt(error));
     if (count > 0) throw new Error('Tabel ' + t + ' sudah berisi ' + count + ' baris. Migrasi dibatalkan agar tidak dobel.');
   }
 
