@@ -134,7 +134,7 @@ function pemetaanSupabase(app) {
     rows.pembayaran.push({
       id: uuidSupa('pembayaran', 'lapak-' + t.id), id_lama: 'lapak-' + t.id, grup_id: null, kind: 'L',
       nama: 'Lapak', tgl: t.tanggal || t.hari, jumlah: bayar, metode: /Tf/.test(t.status || '') ? 'Tf' : 'Cash',
-      niat: bayar >= (Number(t.total) || 0) ? 'Lunas' : 'TU', potongan: false, dihapus: false
+      niat: bayar >= (Number(t.total) || 0) ? 'Lunas' : 'TU', potongan: false, target_ids: [], dihapus: false
     });
   }
 
