@@ -123,10 +123,13 @@ function pemetaanSupabase(app) {
     const pid = pengirimByNama.get(kunciSupa(s.supplier));
     if (!pid) continue;
     const tt = (s.targetIds || []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(String(x)));
+    const pj = app.pengirim.find(p => kunciSupa(p.nama) === kunciSupa(s.supplier));
+    const metode = (pj && pj.jenis === 'Centengan') ? (s.metode === 'Tf' ? 'Tf' : 'Cash') : 'Tf';
     rows.setoran_pengirim.push({
       id: uuidSupa('setoran_pengirim', s.id), id_lama: String(s.id), pengirim_id: pid,
       hari: tt[0] || s.tgl, tanggal: s.tgl, jumlah: Number(s.jumlah) || 0,
-      metode: s.metode === 'Tf' ? 'Tf' : 'Cash', niat: s.niat === 'Lunas' ? 'Lunas' : 'TU',
+      metode, niat: s.niat === 'Lunas' ? 'Lunas' : 'TU',
+      potongan: !!s.potongan,
       tanggal_tagihan: tt.length ? tt : [s.tgl], dihapus: false
     });
   }
