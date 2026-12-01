@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ATS-TSURAYYA (Supabase)</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="supabase-data.js?v=4"></script>
-<script src="supabase-state.js?v=4"></script>
-<script src="supabase-write.js?v=6"></script>
+<script src="supabase-data.js?v=7"></script>
+<script src="supabase-state.js?v=7"></script>
+<script src="supabase-write.js?v=7"></script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
@@ -1208,24 +1208,22 @@
           </div>
           <p class="text-sm text-slate-500" x-text="tagihanList().length + ' pihak belum lunas'"></p>
         </div>
-        <div class="flex flex-wrap items-center gap-2 no-print">
-          <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1">
-            <button @click="bonMode = 'orang'" :class="bonMode === 'orang' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Per orang</button>
-            <button @click="bonMode = 'tanggal'" :class="bonMode === 'tanggal' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Per tanggal</button>
+                <div class="flex items-center gap-2 no-print">
+          <div class="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5">
+            <button type="button" @click="bonMode = 'orang'" title="Per orang" :class="bonMode === 'orang' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-8 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-user text-base"></i></button>
+            <button type="button" @click="bonMode = 'tanggal'" title="Per tanggal" :class="bonMode === 'tanggal' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-8 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-calendar-blank text-base"></i></button>
           </div>
-          <div x-show="bonMode === 'tanggal'" x-cloak class="flex flex-wrap items-center gap-2">
-            <select x-model="bonUrut" class="inp !w-auto !py-1.5 !text-xs">
-              <option value="lama">Tanggal terlama dulu</option>
-              <option value="baru">Tanggal terbaru dulu</option>
-            </select>
-            <button type="button" @click="bukaSemuaBon(true)" class="btn btn-light !py-1.5 !px-2.5 !text-xs">Buka semua</button>
-            <button type="button" @click="bukaSemuaBon(false)" class="btn btn-light !py-1.5 !px-2.5 !text-xs">Tutup semua</button>
+          <button type="button" @click="bonUrut = bonUrut === 'lama' ? 'baru' : 'lama'" class="btn btn-light !p-0 !w-9 !h-9 shrink-0 !rounded-xl" :title="bonUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'"><i :class="bonUrut === 'lama' ? 'ph-fill ph-caret-double-down' : 'ph-fill ph-caret-double-up'" class="text-lg" aria-hidden="true"></i></button>
+          <button type="button" @click="bonSemuaTerbuka = !bonSemuaTerbuka; bonMode === 'tanggal' ? bukaSemuaBon(bonSemuaTerbuka) : bukaSemuaBonOrang(bonSemuaTerbuka)" class="btn btn-light !p-0 !w-9 !h-9 shrink-0 !rounded-xl" :title="bonSemuaTerbuka ? 'Tutup semua' : 'Buka semua'"><i :class="bonSemuaTerbuka ? 'ph-fill ph-arrows-in-simple' : 'ph-fill ph-arrows-out-simple'" class="text-lg" aria-hidden="true"></i></button>
+          <div class="relative flex-1 min-w-0">
+            <span class="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]">🔍</span>
+            <input type="text" x-model="bonCari" @input="bukaCocokBon()" placeholder="Cari nama..." class="inp !py-1.5 !pl-6 !text-xs w-full">
           </div>
         </div>
 
         <!-- Tampilan per tanggal: tiap tanggal dengan daftar yang belum bayar -->
         <div x-show="bonMode === 'tanggal'" x-cloak class="space-y-4">
-          <template x-for="g in tagihanPerTanggal()" :key="g.hari">
+          <template x-for="g in tagihanPerTanggalView()" :key="g.hari">
             <div class="card overflow-hidden">
               <button type="button" @click="bonBuka[g.hari] = !bonBuka[g.hari]" class="w-full flex items-center justify-between gap-3 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left transition">
                 <div class="flex items-center gap-2 min-w-0">
@@ -1267,7 +1265,7 @@
             <table class="w-full [&_td]:!border-0 [&_th]:!border-0 [&_tfoot]:!border-0 border-separate border-spacing-y-1">
             <thead><tr><th class="th w-12 text-center">No</th><th class="th">Nama & Kategori</th><th class="th text-right">Belum Bayar</th></tr></thead>
             <tbody>
-              <template x-for="(x, i) in tagihanList()" :key="x.nama">
+              <template x-for="(x, i) in tagihanList().filter(x => cocokCari(x.nama, bonCari))" :key="x.nama">
                 <tr :id="idTagihan(x.nama)" :class="tagihanRowClass(x)" class="rounded-xl">
                   <td class="td text-center text-xs text-slate-500" x-text="i + 1"></td>
                   <td class="td">
@@ -1303,16 +1301,48 @@
               </div>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2 no-print">
-            <select x-model="bonBayarUrut" class="inp !w-auto !py-1.5 !text-xs" aria-label="Urutan tanggal pembayaran">
-              <option value="lama">Tanggal terlama dulu</option>
-              <option value="baru">Tanggal terbaru dulu</option>
-            </select>
-            <button type="button" @click="bukaSemuaPembayaranBon(true)" class="btn btn-light !py-1.5 !px-2.5 !text-xs">Buka semua</button>
-            <button type="button" @click="bukaSemuaPembayaranBon(false)" class="btn btn-light !py-1.5 !px-2.5 !text-xs">Tutup semua</button>
+          <div class="flex items-center gap-2 no-print">
+            <div class="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5">
+              <button type="button" @click="bonBayarMode = 'orang'" title="Per orang" :class="bonBayarMode === 'orang' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-8 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-user text-base"></i></button>
+              <button type="button" @click="bonBayarMode = 'tanggal'" title="Per tanggal" :class="bonBayarMode === 'tanggal' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-8 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-calendar-blank text-base"></i></button>
+            </div>
+            <button type="button" @click="bonBayarUrut = bonBayarUrut === 'lama' ? 'baru' : 'lama'" class="btn btn-light !p-0 !w-9 !h-9 shrink-0 !rounded-xl" :title="bonBayarUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'"><i :class="bonBayarUrut === 'lama' ? 'ph-fill ph-caret-double-down' : 'ph-fill ph-caret-double-up'" class="text-lg" aria-hidden="true"></i></button>
+            <button type="button" @click="bonBayarSemuaTerbuka = !bonBayarSemuaTerbuka; bonBayarMode === 'tanggal' ? bukaSemuaPembayaranBon(bonBayarSemuaTerbuka) : bukaSemuaPembayaranOrang(bonBayarSemuaTerbuka)" class="btn btn-light !p-0 !w-9 !h-9 shrink-0 !rounded-xl" :title="bonBayarSemuaTerbuka ? 'Tutup semua' : 'Buka semua'"><i :class="bonBayarSemuaTerbuka ? 'ph-fill ph-arrows-in-simple' : 'ph-fill ph-arrows-out-simple'" class="text-lg" aria-hidden="true"></i></button>
+            <div class="relative flex-1 min-w-0">
+              <span class="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]">🔍</span>
+              <input type="text" x-model="bonBayarCari" @input="bukaCocokBayar()" placeholder="Cari nama..." class="inp !py-1.5 !pl-6 !text-xs w-full">
+            </div>
           </div>
-          <template x-for="g in pembayaranBonPerTanggal()" :key="g.tanggal">
-            <div class="card overflow-hidden">
+                    <template x-for="o in pembayaranBonPerOrangView()" :key="o.key">
+            <div x-show="bonBayarMode === 'orang'" x-cloak class="card overflow-hidden">
+              <button type="button" @click="bonBayarOrangBuka[o.key] = !bonBayarOrangBuka[o.key]" class="w-full flex items-center justify-between gap-3 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-slate-500 text-xs transition-transform duration-200 inline-block" :class="bonBayarOrangBuka[o.key] ? 'rotate-90' : ''">▶</span>
+                  <div class="min-w-0">
+                    <p class="font-bold text-slate-900 text-sm truncate" x-text="o.nama"></p>
+                    <p class="text-xs text-slate-500" x-text="o.items.length + ' pembayaran'"></p>
+                  </div>
+                </div>
+                <p class="font-extrabold text-emerald-700 text-sm sm:text-base shrink-0" x-text="rp(o.total)"></p>
+              </button>
+              <div x-show="bonBayarOrangBuka[o.key]" x-cloak class="divide-y divide-slate-200 border-t border-slate-200">
+                <template x-for="c in o.items" :key="c.id">
+                  <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-xs text-slate-500" x-text="tgl(c.tgl)"></p>
+                      <p class="text-[10px] text-slate-400 mt-0.5" x-text="c.transaksiDetail && c.transaksiDetail.length ? c.transaksiDetail.join(', ') : (c.jenis === 'TU' ? 'Saldo TU, belum dipakai untuk tagihan' : 'Belum terhubung ke transaksi')"></p>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <p class="font-bold text-emerald-700 text-sm whitespace-nowrap" x-text="rp(c.jumlah)"></p>
+                      <p class="text-[10px] text-slate-500 mt-0.5" x-text="(c.metode || 'Cash') + ' · ' + (c.jenis || 'TU')"></p>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+          <template x-for="g in pembayaranBonPerTanggalView()" :key="g.tanggal">
+            <div x-show="bonBayarMode === 'tanggal'" x-cloak class="card overflow-hidden">
               <button type="button" @click="bonBayarBuka[g.tanggal] = !bonBayarBuka[g.tanggal]" class="w-full flex items-center justify-between gap-3 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left transition">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="text-slate-500 text-xs transition-transform duration-200 inline-block" :class="bonBayarBuka[g.tanggal] ? 'rotate-90' : ''">▶</span>
