@@ -1210,14 +1210,14 @@
         </div>
                 <div class="flex items-center gap-2 no-print">
           <div class="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5">
-            <button type="button" @click="bonMode = 'orang'" title="Per orang" :class="bonMode === 'orang' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-8 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-user text-base"></i></button>
-            <button type="button" @click="bonMode = 'tanggal'" title="Per tanggal" :class="bonMode === 'tanggal' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-8 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-calendar-blank text-base"></i></button>
+            <button type="button" @click="bonMode = 'orang'" title="Per orang" :class="bonMode === 'orang' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-10 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-user text-xl"></i></button>
+            <button type="button" @click="bonMode = 'tanggal'" title="Per tanggal" :class="bonMode === 'tanggal' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-10 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-calendar-blank text-xl"></i></button>
           </div>
-          <button type="button" @click="bonUrut = bonUrut === 'lama' ? 'baru' : 'lama'" class="btn btn-light !p-0 !w-9 !h-9 shrink-0 !rounded-xl" :title="bonUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'"><i :class="bonUrut === 'lama' ? 'ph-fill ph-caret-double-down' : 'ph-fill ph-caret-double-up'" class="text-lg" aria-hidden="true"></i></button>
-          <button type="button" @click="bonSemuaTerbuka = !bonSemuaTerbuka; bonMode === 'tanggal' ? bukaSemuaBon(bonSemuaTerbuka) : bukaSemuaBonOrang(bonSemuaTerbuka)" class="btn btn-light !p-0 !w-9 !h-9 shrink-0 !rounded-xl" :title="bonSemuaTerbuka ? 'Tutup semua' : 'Buka semua'"><i :class="bonSemuaTerbuka ? 'ph-fill ph-arrows-in-simple' : 'ph-fill ph-arrows-out-simple'" class="text-lg" aria-hidden="true"></i></button>
+          <button type="button" @click="bonUrut = bonUrut === 'lama' ? 'baru' : 'lama'" class="btn btn-light !p-0 !w-11 !h-11 shrink-0 !rounded-xl" :title="bonUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'"><i :class="bonUrut === 'lama' ? 'ph-fill ph-caret-double-down' : 'ph-fill ph-caret-double-up'" class="text-2xl" aria-hidden="true"></i></button>
+          <button type="button" @click="bonSemuaTerbuka = !bonSemuaTerbuka; bonMode === 'tanggal' ? bukaSemuaBon(bonSemuaTerbuka) : bukaSemuaBonOrang(bonSemuaTerbuka)" class="btn btn-light !p-0 !w-11 !h-11 shrink-0 !rounded-xl" :title="bonSemuaTerbuka ? 'Tutup semua' : 'Buka semua'"><i :class="bonSemuaTerbuka ? 'ph-fill ph-arrows-in-simple' : 'ph-fill ph-arrows-out-simple'" class="text-2xl" aria-hidden="true"></i></button>
           <div class="relative flex-1 min-w-0">
             <span class="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]">🔍</span>
-            <input type="text" x-model="bonCari" @input="bukaCocokBon()" placeholder="Cari nama..." class="inp !py-1.5 !pl-6 !text-xs w-full">
+            <input type="text" x-model="bonCari" @input="bukaCocokBon()" placeholder="Cari nama..." class="inp !h-11 !py-0 !pl-6 !text-xs w-full">
           </div>
         </div>
 
@@ -1303,14 +1303,14 @@
           </div>
           <div class="flex items-center gap-2 no-print">
             <div class="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5">
-              <button type="button" @click="bonBayarMode = 'orang'" title="Per orang" :class="bonBayarMode === 'orang' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-8 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-user text-base"></i></button>
-              <button type="button" @click="bonBayarMode = 'tanggal'" title="Per tanggal" :class="bonBayarMode === 'tanggal' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-8 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-calendar-blank text-base"></i></button>
+              <button type="button" @click="bonBayarMode = 'orang'" title="Per orang" :class="bonBayarMode === 'orang' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-10 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-user text-xl"></i></button>
+              <button type="button" @click="bonBayarMode = 'tanggal'" title="Per tanggal" :class="bonBayarMode === 'tanggal' ? 'bg-stone-900 text-white' : 'text-slate-600 hover:bg-slate-100'" class="h-10 w-12 rounded-lg flex items-center justify-center transition"><i class="ph-fill ph-calendar-blank text-xl"></i></button>
             </div>
-            <button type="button" @click="bonBayarUrut = bonBayarUrut === 'lama' ? 'baru' : 'lama'" class="btn btn-light !p-0 !w-9 !h-9 shrink-0 !rounded-xl" :title="bonBayarUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'"><i :class="bonBayarUrut === 'lama' ? 'ph-fill ph-caret-double-down' : 'ph-fill ph-caret-double-up'" class="text-lg" aria-hidden="true"></i></button>
-            <button type="button" @click="bonBayarSemuaTerbuka = !bonBayarSemuaTerbuka; bonBayarMode === 'tanggal' ? bukaSemuaPembayaranBon(bonBayarSemuaTerbuka) : bukaSemuaPembayaranOrang(bonBayarSemuaTerbuka)" class="btn btn-light !p-0 !w-9 !h-9 shrink-0 !rounded-xl" :title="bonBayarSemuaTerbuka ? 'Tutup semua' : 'Buka semua'"><i :class="bonBayarSemuaTerbuka ? 'ph-fill ph-arrows-in-simple' : 'ph-fill ph-arrows-out-simple'" class="text-lg" aria-hidden="true"></i></button>
+            <button type="button" @click="bonBayarUrut = bonBayarUrut === 'lama' ? 'baru' : 'lama'" class="btn btn-light !p-0 !w-11 !h-11 shrink-0 !rounded-xl" :title="bonBayarUrut === 'lama' ? 'Terlama dulu' : 'Terbaru dulu'"><i :class="bonBayarUrut === 'lama' ? 'ph-fill ph-caret-double-down' : 'ph-fill ph-caret-double-up'" class="text-2xl" aria-hidden="true"></i></button>
+            <button type="button" @click="bonBayarSemuaTerbuka = !bonBayarSemuaTerbuka; bonBayarMode === 'tanggal' ? bukaSemuaPembayaranBon(bonBayarSemuaTerbuka) : bukaSemuaPembayaranOrang(bonBayarSemuaTerbuka)" class="btn btn-light !p-0 !w-11 !h-11 shrink-0 !rounded-xl" :title="bonBayarSemuaTerbuka ? 'Tutup semua' : 'Buka semua'"><i :class="bonBayarSemuaTerbuka ? 'ph-fill ph-arrows-in-simple' : 'ph-fill ph-arrows-out-simple'" class="text-2xl" aria-hidden="true"></i></button>
             <div class="relative flex-1 min-w-0">
               <span class="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]">🔍</span>
-              <input type="text" x-model="bonBayarCari" @input="bukaCocokBayar()" placeholder="Cari nama..." class="inp !py-1.5 !pl-6 !text-xs w-full">
+              <input type="text" x-model="bonBayarCari" @input="bukaCocokBayar()" placeholder="Cari nama..." class="inp !h-11 !py-0 !pl-6 !text-xs w-full">
             </div>
           </div>
                     <template x-for="o in pembayaranBonPerOrangView()" :key="o.key">
